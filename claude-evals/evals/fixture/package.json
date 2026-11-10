@@ -1,0 +1,9 @@
+{
+  "name": "fixture",
+  "private": true,
+  "scripts": {
+    "lint": "echo lint ok",
+    "typecheck": "echo typecheck ok",
+    "test:run": "echo tests ok"
+  }
+}

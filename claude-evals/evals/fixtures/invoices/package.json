@@ -1,0 +1,9 @@
+{
+  "name": "invoices-fixture",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@tanstack/react-query": "^5.0.0",
+    "react": "^19.0.0"
+  }
+}

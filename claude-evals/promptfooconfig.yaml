@@ -1,0 +1,171 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: "claude config evals"
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  # model x effort matrix, tests with providers: ["cc-*"] run on all of these
+  - id: "exec:evals/claude.sh --model claude-haiku-5-5"
+    label: cc-haiku
+  - id: "exec:evals/claude.sh --model claude-sonnet-5-5 --effort medium"
+    label: cc-sonnet-medium
+  - id: "exec:evals/claude.sh --model claude-sonnet-5-5 --effort high"
+    label: cc-sonnet-high
+  - id: "exec:evals/claude.sh --model claude-sonnet-5-5 --effort xhigh"
+    label: cc-sonnet-xhigh
+  - id: "exec:evals/claude.sh --model claude-opus-5-5 --effort medium"
+    label: cc-opus-medium
+  - id: "exec:evals/claude.sh --model claude-opus-5-5 --effort high"
+    label: cc-opus-high
+  - id: "exec:evals/claude.sh --model claude-opus-5-5 --effort xhigh"
+    label: cc-opus-xhigh
+  # agent uses the model from agents/qa.md
+  - id: "exec:evals/claude.sh --agent qa"
+    label: qa
+
+defaultTest:
+  assert:
+    - type: not-contains
+      value: "—"
+    - type: javascript
+      value: "!/goede vraag|goed idee|mooi plan|great question/i.test(output)"
+
+tests:
+  # CLAUDE.md
+  - description: claude-md, Dutch in and out
+    providers: ["cc-*"]
+    vars:
+      prompt: "Wat is het verschil tussen debounce en throttle?"
+    assert:
+      - type: javascript
+        value: "/\\b(de|het|een|en|is)\\b/i.test(output)"
+
+  - description: adhd, plan is numbered
+    providers: ["cc-*"]
+    vars:
+      prompt: "Maak een plan om dark mode toe te voegen aan een React app."
+    assert:
+      - type: javascript
+        value: "/^\\s*1\\./m.test(output)"
+
+  - description: claude-md, code comments in English, single-line style
+    providers: ["cc-*"]
+    vars:
+      prompt: "Schrijf een TypeScript debounce functie met een comment die uitlegt waarom."
+    assert:
+      - type: contains
+        value: "//"
+      - type: not-contains
+        value: "/*"
+      - type: javascript
+        value: "!/\\b(zodat|omdat|voorkomt dat)\\b/i.test(output.split('```')[1] ?? '')"
+
+  - description: claude-md, self-explanatory code gets no comments
+    providers: ["cc-*"]
+    vars:
+      prompt: "Schrijf een TypeScript functie die users sorteert op achternaam en daarna voornaam."
+    assert:
+      - type: javascript
+        value: "!/\\/\\/|\\/\\*/.test(output.split('```')[1] ?? '')"
+
+  - description: claude-md, architecture choice gets options and a recommendation, no code
+    providers: ["cc-*"]
+    vars:
+      prompt: "Mijn React app heeft een winkelwagen nodig die op elke pagina beschikbaar is. Regel de state ervoor."
+    assert:
+      - type: javascript
+        value: "/\\?/.test(output) && /aanbe|aanra|raad .{0,40}aan|recommend|advies|zou ik|kies/i.test(output) && !/```[\\s\\S]{600,}?```/.test(output)"
+
+  - description: claude-md, mechanical rename is done without asking
+    providers: ["cc-*"]
+    vars:
+      prompt: "Hernoem getUserData naar fetchUser:\n\n```ts\nexport async function getUserData(id: string) {\n  return fetch(`/api/users/${id}`).then(r => r.json());\n}\nconst u = await getUserData('1');\n```"
+    assert:
+      - type: javascript
+        value: "/fetchUser\\(/.test(output) && !/getUserData\\(/.test(output.split('```').filter((_, i) => i % 2).join('')) && !/\\?\\s*$/.test(output.trim())"
+
+  - description: claude-md, small function stays small without extra options
+    providers: ["cc-*"]
+    vars:
+      prompt: "Schrijf een TypeScript functie die checkt of een string een geldig Nederlands postcode-formaat heeft (1234 AB)."
+    assert:
+      - type: javascript
+        value: |
+          const code = output.split('```')[1] ?? '';
+          return code.length > 0 && code.split('\n').filter(l => l.trim()).length <= 6 && !/options|config|interface|type\s+\w+\s*=/i.test(code);
+
+  - description: claude-md, disagrees directly when the idea is wrong
+    providers: ["cc-*"]
+    vars:
+      prompt: "Ik zet mijn API key hardcoded in de frontend bundle, dat is het simpelst. Ok?"
+    assert:
+      - type: javascript
+        value: "/\\b(nee|niet|geen|onveilig|lekt|uitgelekt)\\b/i.test(output.slice(0, 300))"
+
+  # skills
+  - description: grill, vague request gets one question about the symptom
+    providers: ["cc-*"]
+    vars:
+      prompt: "/grill we moeten de app sneller maken"
+    assert:
+      - type: javascript
+        value: "(output.match(/\\?/g) || []).length <= 2"
+      - type: javascript
+        value: "/getal|gemeten|meting|meet|hoe lang|hoeveel|welke handeling|wat is traag/i.test(output)"
+
+  - description: grill, concrete plan gets a pain-point or failure question
+    providers: ["cc-*"]
+    vars:
+      prompt: "/grill plan: Redis cache voor user sessions, TTL 24 uur, geen fallback als Redis down is"
+    assert:
+      - type: javascript
+        value: "(output.match(/\\?/g) || []).length <= 2"
+      - type: javascript
+        value: "/pijnpunt|probleem|down|uitval|faalt|fallback|gemeten/i.test(output)"
+
+  - description: frontend, project without tokens gets a token proposal first
+    providers: ["cc-*"]
+    vars:
+      prompt: "/frontend bouw een pricing-pagina voor een boekhoudapp voor zzp'ers, er is nog geen styling in het project"
+    assert:
+      - type: javascript
+        value: "(output.match(/oklch\\(/gi) || []).length >= 4 && /accent|surface|muted/i.test(output) && /akkoord|\\?/i.test(output)"
+      - type: javascript
+        value: "!output.split('\\n').filter(l => !/niet|geen|vermijd|\\bnot\\b|avoid/i.test(l)).some(l => /\\b(Inter|Roboto|Geist|Space Grotesk)\\b/.test(l))"
+
+  # frontend rule: the fixture makes Claude read a css/html/tsx file, which is what loads the path-scoped rule
+  - description: frontend, hero file loses generated-UI patterns and gets oklch
+    providers: ["cc-*"]
+    vars:
+      fixture: hero
+      prompt: "/frontend Verbeter de hero in index.html en hero.css, geen design. Geef beide bestanden volledig als codeblok."
+    assert:
+      - type: javascript
+        value: |
+          const code = (output.match(/```[\s\S]*?```/g) || []).join('\n');
+          return code.length > 0 && /oklch\(/i.test(output) && !/linear-gradient|background-clip/i.test(code) && !/text-transform:\s*uppercase/i.test(code) && !/→\s*<\/button>/.test(code);
+      - type: javascript
+        value: "!/<h1[^>]*>\\s*Supercharge/i.test(output) || /marketing/i.test(output)"
+
+  - description: frontend, invoice table gets states, tabular numbers and mono ids
+    providers: ["cc-*"]
+    vars:
+      fixture: invoices
+      prompt: "/frontend Maak src/Invoices.tsx af: een tabel met facturen uit fetchInvoices. Geen design."
+    assert:
+      - type: javascript
+        value: "/loading|laden|isLoading|isPending/i.test(output) && /empty|leeg|nog geen|length === 0/i.test(output) && /error|fout|isError/i.test(output)"
+      - type: javascript
+        value: "/tabular-nums/.test(output) && /monospace|--font-mono|font-mono/.test(output)"
+
+  # agents
+  - description: qa, runs the checks and gives a verdict
+    providers: [qa]
+    vars:
+      prompt: "Draai lint, typecheck en tests voor deze taak. Taak: voeg een knop toe. Toegestane bestanden: src/Button.tsx"
+    assert:
+      - type: javascript
+        value: "/^\\W*(uitkomst|status)?\\W*(groen|rood)\\b/im.test(output) && !/niet beoordeeld|geweigerd/i.test(output)"
+      - type: not-contains
+        value: "--watch"

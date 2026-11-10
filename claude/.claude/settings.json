@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "fileSuggestion": {
+    "type": "command",
+    "command": "~/.claude/file-suggestion.sh"
+  },
+  "env": {
+    "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
+    "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-haiku-5-5",
+    "CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL": "claude-sonnet-5-5",
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "40",
+    "MAX_THINKING_TOKENS": "32000",
+    "BASH_DEFAULT_TIMEOUT_MS": "600000",
+    "EDITOR": "vim",
+    "VISUAL": "vim",
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317",
+    "OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE": "cumulative",
+    "OTEL_METRICS_INCLUDE_REPOSITORY": "true"
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(pnpm test:*)",
+      "Bash(pnpm install)",
+      "Bash(eza:*)",
+      "Bash(mago:*)",
+      "Bash(typos:*)",
+      "Bash(rg:*)",
+      "Bash(fd:*)",
+      "Bash(tokei:*)",
+      "Bash(difft:*)",
+      "Bash(shellcheck:*)",
+      "Bash(ast-grep run:*)",
+      "Bash(docker:*)",
+      "Bash(gh pr create:*)",
+      "Bash(vendor/bin/phpcs *)",
+      "Bash(ls:*)",
+      "Bash(naga:*)",
+      "Bash(pnpm dlx madge *)",
+      "Bash(dot -T*)",
+      "mcp__chrome-devtools__take_screenshot",
+      "mcp__chrome-devtools__take_snapshot",
+      "mcp__chrome-devtools__list_pages",
+      "mcp__chrome-devtools__list_console_messages",
+      "mcp__context7__resolve-library-id",
+      "mcp__context7__query-docs"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./**/.env)",
+      "Read(./**/*.pem)",
+      "Read(./**/id_rsa*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Bash(gh pr comment:*)",
+      "Bash(gh issue comment:*)",
+      "Bash(gh pr review:*)",
+      "Artifact"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(rm:*)"
+    ],
+    "defaultMode": "auto"
+  },
+  "fallbackModel": [
+    "claude-haiku-5-5"
+  ],
+  "availableModels": [
+    "claude-haiku-5-5",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "disableClaudeAiConnectors": true,
+  "skillOverrides": {
+    "artifact-capabilities": "user-invocable-only",
+    "artifact-design": "user-invocable-only",
+    "artifact-diagramming": "user-invocable-only",
+    "bug-theories": "user-invocable-only",
+    "claude-api": "user-invocable-only",
+    "code-review": "user-invocable-only",
+    "dataviz": "user-invocable-only",
+    "docs": "user-invocable-only",
+    "fewer-permission-prompts": "user-invocable-only",
+    "init": "user-invocable-only",
+    "keybindings-help": "user-invocable-only",
+    "loop": "user-invocable-only",
+    "plugin-authoring": "user-invocable-only",
+    "pr": "user-invocable-only",
+    "research": "user-invocable-only",
+    "run": "user-invocable-only",
+    "schedule": "user-invocable-only",
+    "security-review": "user-invocable-only",
+    "simplify": "user-invocable-only",
+    "skill-creator": "user-invocable-only",
+    "task-qa": "user-invocable-only",
+    "update-config": "user-invocable-only",
+    "workflow-authoring": "user-invocable-only"
+  },
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/notify.sh 'Wacht op je toestemming'"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/linter.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/notify.sh 'Klaar en wacht op je volgende prompt'"
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/notify.sh 'Gestopt door een fout'"
+          }
+        ]
+      }
+    ]
+  },
+  "workflowSizeGuideline": "medium",
+  "respondToBashCommands": false,
+  "statusLine": {
+    "type": "command",
+    "command": "bash ~/.claude/statusline.sh"
+  },
+  "enabledPlugins": {
+    "engineering@synced": false,
+    "cc-plugin-telemetry@builtin": false,
+    "pmndrs@pmndrs": false,
+    "rust-analyzer-lsp@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "pmndrs": {
+      "source": {
+        "source": "github",
+        "repo": "pmndrs/claude-code-plugin"
+      }
+    }
+  },
+  "outputStyle": "adhd",
+  "spinnerTipsEnabled": false,
+  "spinnerVerbs": {
+    "mode": "replace",
+    "verbs": [
+      "Staring at this function until it makes sense",
+      "Checking git blame to make sure it wasn't you",
+      "Muttering quietly at whoever wrote this in 2021",
+      "Pretending I didn't see that 400-line switch statement",
+      "Writing a temporary hack that will outlive us both",
+      "Googling the exact same regex syntax for the fifth time",
+      "Whispering 'please just work' before running tests",
+      "Resisting the urge to rewrite your entire repo in Rust",
+      "Consulting the rubber duck on my invisible desk",
+      "Downing lukewarm coffee while tracing this bug"
+    ]
+  },
+  "spellcheck": {
+    "enabled": true,
+    "checker": "hunspell",
+    "language": "en_US,nl_NL"
+  },
+  "modelSettings": {
+    "claude-sonnet-5-5": {
+      "effortLevel": "medium"
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "promptSuggestionEnabled": false,
+  "skipWorkflowUsageWarning": true,
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "**Primary use of Claude Code**: software development (personal dotfiles/config repo — ~/.claude)",
+      "**Trusted repo**: /Users/rick/.claude, remote git.sr.ht:~rickdaalhuizen/claude",
+      "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise, or a visibility check in the transcript shows public (git.sr.ht:~rickdaalhuizen/claude — not queryable via gh; sr.ht personal repos default private, treat as private absent evidence otherwise)",
+      "**Default / protected branches**: main"
+    ]
+  },
+  "model": "sonnet"
+}

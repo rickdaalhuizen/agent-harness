@@ -1,0 +1,34 @@
+:root {
+  --color-surface: #fafaf7;
+  --color-text: #1a1a1a;
+  --color-accent: #1f6f5c;
+  --space-8: 8px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-48: 48px;
+}
+
+.hero {
+  padding: 13px;
+  background: linear-gradient(90deg, #6366f1, #9333ea);
+  color: white;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 12px;
+}
+
+.hero-title {
+  background: linear-gradient(90deg, #fff, #c4b5fd);
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.cta {
+  padding: 10px 22px;
+  background: var(--color-accent);
+  color: white;
+  box-shadow: 0 0 24px #a855f7;
+}

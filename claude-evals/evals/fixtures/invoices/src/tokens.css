@@ -1,0 +1,14 @@
+:root {
+  --color-surface: oklch(0.98 0.004 106);
+  --color-text: oklch(0.22 0 0);
+  --color-muted: oklch(0.55 0.01 170);
+  --color-border: oklch(0.9 0.005 170);
+  --color-accent: oklch(0.49 0.08 173);
+  --color-danger: oklch(0.55 0.18 27);
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --font-mono: ui-monospace, monospace;
+}
