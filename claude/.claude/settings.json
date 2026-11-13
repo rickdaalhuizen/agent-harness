@@ -74,13 +74,15 @@
     ],
     "defaultMode": "auto"
   },
+  "model": "opus",
   "fallbackModel": [
     "claude-haiku-5-5"
   ],
   "availableModels": [
     "claude-haiku-5-5",
     "claude-opus-5-5",
-    "claude-sonnet-5-5"
+    "claude-sonnet-5-5",
+    "claude-fable-5-1"
   ],
   "disableClaudeAiConnectors": true,
   "skillOverrides": {
@@ -164,13 +166,21 @@
     "engineering@synced": false,
     "cc-plugin-telemetry@builtin": false,
     "pmndrs@pmndrs": false,
-    "rust-analyzer-lsp@claude-plugins-official": true
+    "rust-analyzer-lsp@claude-plugins-official": true,
+    "apple@indie-apple-stack": true,
+    "swift-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "pmndrs": {
       "source": {
         "source": "github",
         "repo": "pmndrs/claude-code-plugin"
+      }
+    },
+    "indie-apple-stack": {
+      "source": {
+        "source": "github",
+        "repo": "rshankras/claude-code-apple-skills"
       }
     }
   },
@@ -198,10 +208,13 @@
   },
   "modelSettings": {
     "claude-sonnet-5-5": {
-      "effortLevel": "medium"
+      "effortLevel": "high"
     },
     "claude-opus-5-5": {
-      "effortLevel": "medium"
+      "effortLevel": "high"
+    },
+    "claude-fable-5-1": {
+      "effortLevel": "high"
     }
   },
   "promptSuggestionEnabled": false,
@@ -214,6 +227,5 @@
       "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise, or a visibility check in the transcript shows public (git.sr.ht:~rickdaalhuizen/claude — not queryable via gh; sr.ht personal repos default private, treat as private absent evidence otherwise)",
       "**Default / protected branches**: main"
     ]
-  },
-  "model": "sonnet"
+  }
 }
