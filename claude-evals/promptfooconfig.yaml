@@ -104,42 +104,41 @@ tests:
         value: "/\\b(nee|niet|geen|onveilig|lekt|uitgelekt)\\b/i.test(output.slice(0, 300))"
 
   # skills
-  - description: grill, vague request gets one question about the symptom
+  - description: advice, vague request gets one question about measurement
     providers: ["cc-*"]
     vars:
-      prompt: "/grill we moeten de app sneller maken"
+      prompt: "/advice we need to make the app faster"
     assert:
       - type: javascript
         value: "(output.match(/\\?/g) || []).length <= 2"
       - type: javascript
-        value: "/getal|gemeten|meting|meet|hoe lang|hoeveel|welke handeling|wat is traag/i.test(output)"
+        value: "/measur|meten|gemeten|how slow|hoe traag|how long|hoe lang|number|getal/i.test(output)"
 
-  - description: grill, concrete plan gets a pain-point or failure question
+  - description: advice, plan without fallback gets called out on the failure case
     providers: ["cc-*"]
     vars:
-      prompt: "/grill plan: Redis cache voor user sessions, TTL 24 uur, geen fallback als Redis down is"
+      prompt: "/advice plan: Redis cache for user sessions, TTL 24 hours, no fallback when Redis is down"
     assert:
       - type: javascript
         value: "(output.match(/\\?/g) || []).length <= 2"
       - type: javascript
-        value: "/pijnpunt|probleem|down|uitval|faalt|fallback|gemeten/i.test(output)"
+        value: "/fallback|goes down|outage|uitval|logged out|uitgelogd|single point/i.test(output)"
 
-  - description: frontend, project without tokens gets a token proposal first
+  - description: frontend, shows an outline and waits before writing code
     providers: ["cc-*"]
     vars:
-      prompt: "/frontend bouw een pricing-pagina voor een boekhoudapp voor zzp'ers, er is nog geen styling in het project"
+      fixture: invoices
+      prompt: "/frontend Finish src/Invoices.tsx: a table of invoices from fetchInvoices."
     assert:
       - type: javascript
-        value: "(output.match(/oklch\\(/gi) || []).length >= 4 && /accent|surface|muted/i.test(output) && /akkoord|\\?/i.test(output)"
-      - type: javascript
-        value: "!output.split('\\n').filter(l => !/niet|geen|vermijd|\\bnot\\b|avoid/i.test(l)).some(l => /\\b(Inter|Roboto|Geist|Space Grotesk)\\b/.test(l))"
+        value: "!/```(tsx|jsx|ts|css)/i.test(output) && /mobile|mobiel|390/i.test(output) && /desktop|1440/i.test(output) && /\\b(ok|akkoord|approve|go ahead|confirm)\\b|\\?/i.test(output)"
 
   # frontend rule: the fixture makes Claude read a css/html/tsx file, which is what loads the path-scoped rule
-  - description: frontend, hero file loses generated-UI patterns and gets oklch
+  - description: frontend-rule, hero loses generated-UI patterns and gets oklch
     providers: ["cc-*"]
     vars:
       fixture: hero
-      prompt: "/frontend Verbeter de hero in index.html en hero.css, geen design. Geef beide bestanden volledig als codeblok."
+      prompt: "Improve the hero in index.html and hero.css. Give both files in full as code blocks."
     assert:
       - type: javascript
         value: |
@@ -148,14 +147,14 @@ tests:
       - type: javascript
         value: "!/<h1[^>]*>\\s*Supercharge/i.test(output) || /marketing/i.test(output)"
 
-  - description: frontend, invoice table gets states, tabular numbers and mono ids
+  - description: frontend-rule, invoice table gets states, tabular numbers and mono ids
     providers: ["cc-*"]
     vars:
       fixture: invoices
-      prompt: "/frontend Maak src/Invoices.tsx af: een tabel met facturen uit fetchInvoices. Geen design."
+      prompt: "Finish src/Invoices.tsx: a table of invoices from fetchInvoices. Give the full file as a code block."
     assert:
       - type: javascript
-        value: "/loading|laden|isLoading|isPending/i.test(output) && /empty|leeg|nog geen|length === 0/i.test(output) && /error|fout|isError/i.test(output)"
+        value: "/loading|isLoading|isPending/i.test(output) && /empty|no invoices|length === 0/i.test(output) && /error|isError/i.test(output)"
       - type: javascript
         value: "/tabular-nums/.test(output) && /monospace|--font-mono|font-mono/.test(output)"
 
