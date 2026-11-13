@@ -1,33 +1,16 @@
 ---
 name: architect
-description: Eenvoudigste architectuur die werkt, met trade-off, effort in punten en taken.
-argument-hint: "[het te ontwerpen onderdeel]"
+description: The simplest architecture that works, with its trade-off, an ADR, a task breakdown and the build.
+argument-hint: "[what to design]"
 disable-model-invocation: true
 effort: high
 ---
 
-# Architect
+Design: $ARGUMENTS (empty: the topic of this conversation)
 
-Te ontwerpen: $ARGUMENTS
-Leeg: het onderwerp uit dit gesprek.
-
-## Voor je kiest
-- Is het probleem nog vaag, zonder concreet symptoom of meetbaar doel? Stop en adviseer `/grill`.
-- Lees hoe de codebase vergelijkbare onderdelen al oplost. Kies een nieuw patroon alleen als je benoemt wat het bestaande patroon hier niet kan.
-
-## Output
-- **Beperking** die de keuze stuurt: performance, deadline of kennis
-- **Keuze** in 1 zin
-- **Bestaand patroon** dat je volgt, met bestand:regel, of waarom je ervan afwijkt
-- **Sterkste alternatief** en waarom het afvalt
-- **Trade-off:** wat je inlevert of wat later duurder wordt
-
-Stop hier en wacht op mijn akkoord.
-
-## Na akkoord
-1. Raakt de keuze het datamodel, een publieke API, een nieuwe dependency of infra? Schrijf een ADR met template.md. Heeft de repo al ADR's, volg dan hun locatie en nummering.
-2. Bij een feature: check `TaskList`, zodat er geen dubbele taken ontstaan.
-3. De eerste taak legt de contracts vast: types, interfaces, schema's.
-4. Daarna één `TaskCreate` per verticale slice: data, logica en UI samen, niet per laag. Description: de bestanden en een acceptatiecriterium dat in de browser of met een test te checken is. Volgorde via `blockedBy`.
-5. Na elke 2 tot 3 taken een checkpoint-taak: alles groen, kernflow werkt end-to-end.
-6. Stop. Ik check de taken.
+- Problem still vague: stop and suggest `/advice`.
+- Follow how the codebase already solves similar parts. A new pattern only when you name what the existing one can't do here.
+- Show the constraint that drives the choice, the choice in one sentence, the existing pattern with file:line, the strongest alternative and why it loses, and the trade-off. Wait for my OK.
+- After OK, if it touches the data model, a public API, a new dependency or infra: write or update an ADR following the repo's existing ADRs. None yet: `docs/adr/NNNN-<topic>.md` with only status, date, decision and rejected alternatives.
+- Too big for one go: break it into tasks with `TaskCreate`. The first task fixes the contracts (types, schemas). Then one task per vertical slice, each with its files and a check that proves it works. A checkpoint task every 2 to 3 tasks.
+- Build the tasks in order. At each checkpoint, run lint, typecheck and tests. Stop and report when one fails.

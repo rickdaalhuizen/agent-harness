@@ -1,58 +1,28 @@
 ---
 name: performance
-description: Measure frame time on a fixed workload, find the bottleneck, try one change at a time, keep only what is faster.
-argument-hint: "[url] [target Hz, default 60]"
+description: Measure the performance impact of a change, or find and fix a bottleneck: web, React, Three.js/R3F/WebGPU, and Rust (wgpu, naga).
+argument-hint: "[optimize] [url]"
 disable-model-invocation: true
-allowed-tools: mcp__chrome-devtools__navigate_page mcp__chrome-devtools__evaluate_script mcp__chrome-devtools__take_screenshot mcp__chrome-devtools__list_console_messages mcp__chrome-devtools__performance_start_trace mcp__chrome-devtools__performance_stop_trace Bash(git stash create) Bash(git checkout *) Bash(pnpm *)
+allowed-tools: mcp__chrome-devtools Bash(git stash *) Bash(pnpm *) Bash(adb devices) Bash(cargo bench *)
 ---
 
 Input: $ARGUMENTS
 
-One number decides: `ms`, mean frame time over 300 fixed-step frames. Done when `ms` ≤ 1000 / target Hz.
+- Never claim an impact you didn't measure. Before and after use the same build, page, device and workload.
+- Default: compare the working tree with `HEAD` (`git stash push -u`, measure, `git stash pop`, also when something fails). Report each metric before → after and flag every regression.
 
-## Setup
-- URL: the argument. None: the `preview` script on a production build, else `dev`, and say which.
-- No `window.__r3f`: add `Object.assign(window, { __r3f: state, __THREE: THREE })` to the Canvas `onCreated` (`THREE` from `three/webgpu`). Remove it at the end.
+## Browser
+- Measure a production build (`build` + `preview`) when the project has one.
+- Real device first: if `adb devices` lists one, ask me to connect the Chrome DevTools MCP to it. Otherwise emulate a 4x CPU slowdown on a tablet (1180x820 @2x) and a phone (390x844 @3x), with load metrics also on Slow 4G. Call 3D numbers a lower bound, because the GPU can't be throttled.
+- 3D: 300 fixed-step frames after 60 warm-up frames, with the app's own loop paused and a GPU wait per frame (WebGPU `device.queue.onSubmittedWorkDone()`, WebGL a 1px `readPixels`). Report the mean, p95, worst frame and CPU share. Target: mean ≤ 16.7 ms, p95 ≤ 33 ms.
+- Web and React: a trace with reload for LCP, CLS and TBT, and one per key interaction for INP.
+- 5 runs per side, report the median and the spread. A difference smaller than the spread is "no measurable difference".
 
-## Measure
-`navigate_page` to reload, then `evaluate_script`, 3 times. The fixed step makes every run render the same frames, and waiting on the GPU queue keeps vsync out of the number.
+## Rust (wgpu, naga)
+- The repo's criterion benches: `--save-baseline before` on `HEAD`, `--baseline before` on the change. Criterion's confidence interval decides.
 
-```javascript
-async () => {
-  const s = window.__r3f, gl = s.gl, q = gl.backend.device.queue;
-  s.setFrameloop("never");
-  let t = s.clock.elapsedTime, total = 0, cpu = 0, max = 0;
-  for (let i = 0; i < 360; i++) {
-    const a = performance.now();
-    s.advance((t += 1 / 60));
-    const b = performance.now();
-    await q.onSubmittedWorkDone();
-    const c = performance.now();
-    if (i >= 60) { total += c - a; cpu += b - a; max = Math.max(max, c - a); }
-  }
-  s.setFrameloop("always");
-  const r = (x) => Math.round(x * 100) / 100;
-  return { backend: gl.backend.isWebGPUBackend ? "webgpu" : "webgl2", ms: r(total / 300), cpuMs: r(cpu / 300), maxMs: r(max) };
-}
-```
-
-`backend` is `webgl2`: you are measuring the fallback, stop and report.
-
-## Bottleneck
-- `cpuMs` ≥ 70% of `ms`: CPU. One trace around a run, name the top self-time function with file:line.
-- Otherwise run once with `s.setDpr(s.viewport.dpr / 2)` before the loop. `ms` drops ≥ 40%: pixels (fill rate, fragment shaders). Less: geometry or compute.
-- `maxMs` > 3× `ms`: a pipeline compiles mid-run. Precompile with `await s.gl.compileAsync(s.scene, s.camera)` at load.
-
-## Loop
-1. `git stash create`: its hash, or `HEAD` if it prints nothing, is the snapshot.
-2. One change aimed at the bottleneck.
-3. Measure 3 runs, `take_screenshot`, `list_console_messages`.
-4. Keep when the slowest new run beats the fastest old run, the screenshot shows the same scene, and there are no new console errors. Otherwise `git checkout <snapshot> -- <changed files>` and delete files the change created.
-
-Stop at the target, or after 3 reverts in a row.
-
-## Output
-| Change | ms before → after | Kept |
-| --- | --- | --- |
-
-Then the bottleneck in one line, and the `onCreated` line removed.
+## Optimize
+- Find the bottleneck first. 3D: CPU share ≥ 70% is CPU; halving the DPR drops ≥ 40% is pixels; a worst frame > 3x the mean is a shader compile (precompile with `compileAsync`). Web: the top long task, with file:line. Rust: profile the bench and name the hottest function.
+- Then one change at a time, with the expected gain and any visual impact. Wait for my OK, measure, and I decide to keep or revert.
+- Never lower visual quality on your own. Offer it as an option with the measured gain and a before/after screenshot.
+- Remove any debug hooks you added.

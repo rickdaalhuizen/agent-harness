@@ -1,19 +1,25 @@
 ---
 name: issue
-description: GitHub-issue aanmaken en op het gekoppelde GitHub Project zetten.
-argument-hint: "<issue-number | issue description>"
+description: Create a GitHub issue, or update an existing one, and add it to the repo owner's project.
+argument-hint: "<issue description | issue number>"
 disable-model-invocation: true
-allowed-tools: Bash(gh repo view *) Bash(gh issue create *) Bash(find *)
+allowed-tools: Bash(gh repo view *) Bash(gh api repos/{owner}/{repo}/milestones *) Bash(gh api orgs/{owner}/issue-types *) Bash(gh project list *) Bash(gh issue view *) Bash(gh issue create *) Bash(gh issue edit *) Bash(find *)
 ---
 
-Onderwerp: $ARGUMENTS
+Input: $ARGUMENTS
 
-- Repo en projects: !`gh repo view --json nameWithOwner,projectsV2 2>&1 || true`
-- Issue-templates: !`find . -maxdepth 3 -ipath '*issue_template*' -not -path '*/node_modules/*' 2>/dev/null || true`
+- Repo and linked projects: !`gh repo view --json nameWithOwner,projectsV2 2>&1 || true`
+- Open milestones: !`gh api repos/{owner}/{repo}/milestones --jq '.[].title' 2>&1 || true`
+- Issue types: !`gh api orgs/{owner}/issue-types --jq '.[].name' 2>&1 || true`
+- Issue templates: !`find . -maxdepth 3 -ipath '*issue_template*' -not -path '*/node_modules/*' 2>/dev/null || true`
 
-1. Structuur: de issue-template van de repo als die er is, anders template.md. Titel en body in het Engels, bullets, geen intro.
-2. Kun je Context of Acceptance criteria (of de verplichte velden van de repo-template) niet uit dit gesprek invullen? Vraag ernaar, verzin niets.
-3. Project: één, gebruik die. Meerdere: vraag welke. Geen: maak het issue zonder project.
-4. Maak het issue en koppel het project in één call: `gh issue create --project "<project title>"`.
-5. Antwoord met de URL, plus "geen project" als dat zo is.
-6. Fout over de `project` scope: geef `! gh auth refresh -s project` en stop.
+- A number means update that issue, otherwise create a new one.
+- Use the repo's issue template or YAML form, else template.md.
+- Never invent content. Ask for anything this conversation doesn't answer.
+- English. Title 50 to 72 characters. Body in bullets, no intro. Link logs or a Gist instead of pasting large output.
+- Always assign `@me`.
+- Project: the linked one. Several or none linked: ask, from `gh project list --owner <owner>`.
+- Type: only if the repo has types, default `Feature`.
+- Milestone: if any are open, ask which one or none.
+- Show title, type, milestone, project and body, and wait for my OK before posting.
+- Reply with the URL.

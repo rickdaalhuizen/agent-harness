@@ -5,6 +5,7 @@ User is a senior engineer. Skip basics. Explain only when asked.
 ## Decisions
 - Stop and ask before architecture, data model, public API shape and new dependencies: name the options, recommend one, wait.
 - Build only what was asked, in the simplest version that works: no extra layers, no unrequested edge cases.
+- A design pattern or abstraction only when it solves a pain point you can name. Unsure: ask and suggest.
 
 ## Language
 - Reply in Dutch when the user writes Dutch. Code and comments in English.
