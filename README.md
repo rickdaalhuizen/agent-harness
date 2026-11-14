@@ -33,20 +33,18 @@ Every provider's `--model` flag rewrites `~/.claude/settings.json`. `ev` snapsho
 
 ### Skills across models and effort levels
 
-`promptfooconfig.yaml` defines one provider per model and effort pair, and every skill test is tagged `providers: ["cc-*"]`. One filter switches between a single provider and the full grid.
+`evals/providers.sh` reads `availableModels` from `~/.claude/settings.json` and writes `evals/providers.yaml`: one provider per model and effort level (medium, high, xhigh; haiku without effort), labelled `cc-<model>-<effort>`. `ev` runs it before every eval, so a model added to settings is in the next run without touching the config. Every skill test is tagged `providers: ["cc-*"]`, and one filter switches between a single provider and the full grid.
 
 ```fish
 ev advice all       # one skill on every provider
 ev '' all           # the whole suite on every provider
+ev advice fable-high
 promptfoo view      # outputs side by side, with the failing assertion per cell
 ```
 
-A row is a test, a column is a provider, so a red cell reads "this rule breaks for this model at this effort". To add a provider, add one line:
+A row is a test, a column is a provider, so a red cell reads "this rule breaks for this model at this effort".
 
-```yaml
-- id: "exec:evals/claude.sh --model claude-fable-5-1 --effort high"
-  label: cc-fable-high
-```
+When a new model ships: add it to `availableModels`, run `ev '' <label>` three times next to the current default, run the three benchmark tasks with `bench/run.sh <task> <label> 5 <model> <effort>`, and switch the default in `settings.json` only when the new model passes at least as many tests and its benchmark cost is not higher by more than the spread. `ev hooks` needs no rerun, hooks do not depend on the model.
 
 Example run, advice and architect on the grid:
 

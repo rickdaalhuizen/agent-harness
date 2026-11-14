@@ -7,6 +7,8 @@ function ev --description 'Run promptfoo evals: ev [group] [provider], default c
         return
     end
 
+    sh ~/Code/Rick/agent-harness/claude-evals/evals/providers.sh >/dev/null
+
     set -l args -c promptfooconfig.yaml --no-cache
     test $provider = all; or set -a args --filter-providers "^(cc-$provider|qa)\$"
     test -n "$group"; and set -a args --filter-pattern "^$group"

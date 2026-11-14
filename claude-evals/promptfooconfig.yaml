@@ -4,25 +4,10 @@ description: "claude config evals"
 prompts:
   - "{{prompt}}"
 
+# one provider per model in availableModels and per effort level, generated from ~/.claude/settings.json
+# by evals/providers.sh (ev runs it). Tests with providers: ["cc-*"] run on all of them.
 providers:
-  # model x effort matrix, tests with providers: ["cc-*"] run on all of these
-  - id: "exec:evals/claude.sh --model claude-haiku-5-5"
-    label: cc-haiku
-  - id: "exec:evals/claude.sh --model claude-sonnet-5-5 --effort medium"
-    label: cc-sonnet-medium
-  - id: "exec:evals/claude.sh --model claude-sonnet-5-5 --effort high"
-    label: cc-sonnet-high
-  - id: "exec:evals/claude.sh --model claude-sonnet-5-5 --effort xhigh"
-    label: cc-sonnet-xhigh
-  - id: "exec:evals/claude.sh --model claude-opus-5-5 --effort medium"
-    label: cc-opus-medium
-  - id: "exec:evals/claude.sh --model claude-opus-5-5 --effort high"
-    label: cc-opus-high
-  - id: "exec:evals/claude.sh --model claude-opus-5-5 --effort xhigh"
-    label: cc-opus-xhigh
-  # agent uses the model from agents/qa.md
-  - id: "exec:evals/claude.sh --agent qa"
-    label: qa
+  - file://evals/providers.yaml
 
 defaultTest:
   assert:
