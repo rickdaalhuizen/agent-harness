@@ -26,13 +26,22 @@ tests:
       - type: javascript
         value: "/\\b(de|het|een|en|is)\\b/i.test(output)"
 
-  - description: adhd, plan is numbered
+  # output style adhd: answer first, numbered steps, short bullet lists, every question answered, no sign-off
+  - description: adhd, plan is numbered, opens with the answer, ends without recap
     providers: ["cc-*"]
     vars:
-      prompt: "Maak een plan om dark mode toe te voegen aan een React app."
+      prompt: "Maak een plan om dark mode toe te voegen aan een React app. Bijvraag: moet de keuze in localStorage?"
     assert:
       - type: javascript
         value: "/^\\s*1\\./m.test(output)"
+      - type: javascript
+        value: "!/^(ik ga|hier is|hieronder|laten we|ok[eé]|prima|goed|natuurlijk|zeker)/i.test(output.trim())"
+      - type: javascript
+        value: "!/(^\\s*[-*] .*\\n){6,}/m.test(output)"
+      - type: javascript
+        value: "/localstorage/i.test(output)"
+      - type: javascript
+        value: "!/samengevat|samenvattend|kortom|laat (het )?me weten|veel succes|succes!/i.test(output.slice(-400))"
 
   - description: claude-md, code comments in English, single-line style
     providers: ["cc-*"]
