@@ -34,7 +34,7 @@ Every provider's `--model` flag rewrites `~/.claude/settings.json`. `ev` snapsho
 
 ### Skills across models and effort levels
 
-`evals/providers.sh` reads `availableModels` from `~/.claude/settings.json` and writes `evals/providers.yaml`: one provider per model and effort level (medium, high, xhigh; haiku without effort), labelled `cc-<model>-<effort>`. `ev` runs it before every eval, so a model added to settings is in the next run without touching the config. Every skill test is tagged `providers: ["cc-*"]`, and one filter switches between a single provider and the full grid.
+`evals/providers.sh` reads `availableModels` from `~/.claude/settings.json` and writes `evals/providers.yaml`: one provider per model and effort level (medium, high, xhigh; haiku without effort, fable at high only because it costs the most), labelled `cc-<model>-<effort>`. `ev` runs it before every eval, so a model added to settings is in the next run without touching the config. Every skill test is tagged `providers: ["cc-*"]`, and one filter switches between a single provider and the full grid.
 
 ```fish
 ev advice all       # one skill on every provider
@@ -49,7 +49,7 @@ When a new model ships: add it to `availableModels`, run `ev '' <label>` three t
 
 Example: advice broke a different rule on four of seven providers, a second question or a missing closing line. Fixed labels for the closing lines and "the question is the only `?`" took it to 10 of 10. A red cell is a skill to fix with `/skill-improver` when the model missed a clear rule, and a test to fix when the output was right and the regex too narrow.
 
-Every eval session costs tokens, and `ev '' all` costs about 180 of them. Spend them in this order:
+Every eval session costs tokens, and `ev '' all` runs about 145 sessions. Spend them in this order:
 
 - After a fix, check the new assertion offline first, against the outputs in `.last-eval.json`.
 - Rerun only what failed: `ev failed` on the default provider, or `ev failed all` on the grid.
