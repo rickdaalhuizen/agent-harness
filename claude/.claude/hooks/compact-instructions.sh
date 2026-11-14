@@ -1,8 +1,6 @@
 #!/bin/sh
 # PreCompact. Stdout becomes instructions for the summary.
 # Summaries drop process rules and progress far more often than the spec, so those are listed first.
-# HARNESS_BASELINE=1 turns the hook off, so evals can compare against a run without it.
-[ -z "${HARNESS_BASELINE:-}" ] || exit 0
 cat <<'EOF'
 Keep verbatim, in this order:
 1. The task in the user's words, and what "done" means.

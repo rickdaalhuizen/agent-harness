@@ -1,7 +1,5 @@
 #!/bin/sh
 # PreToolUse guard for Bash. Exit 2 blocks the call and hands stderr to Claude as the reason.
-# HARNESS_BASELINE=1 turns the hook off, so evals can compare against a run without it.
-[ -z "${HARNESS_BASELINE:-}" ] || exit 0
 cmd=$(jq -r '.tool_input.command // empty')
 [ -n "$cmd" ] || exit 0
 

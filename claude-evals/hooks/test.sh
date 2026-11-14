@@ -38,7 +38,6 @@ check 'guard: command -v vitest' bash-guard.sh 0 "$(bash_json 'command -v vitest
 check 'guard: --watch' bash-guard.sh 2 "$(bash_json 'tsc --watch')" _=1
 check 'guard: heredoc body ignored' bash-guard.sh 0 "$(bash_json "$(printf 'cat > f.sh <<'"'"'EOF'"'"'\nls | grep x\nEOF')")" _=1
 check 'guard: empty' bash-guard.sh 0 '{}' _=1
-check 'guard: baseline switch' bash-guard.sh 0 "$(bash_json 'cd /x && ls')" HARNESS_BASELINE=1
 
 # linter
 check 'linter: no file' linter.sh 0 '{}' _=1
@@ -65,11 +64,6 @@ rg -q 'Keep verbatim' "$tmp/out" || { fail=$((fail + 1)); echo 'FAIL compact: no
 # log-failure
 check 'log: appends a line' log-failure.sh 0 '{"hook_event_name":"PostToolUseFailure","cwd":"/x","tool_name":"Bash","tool_input":{"command":"false"},"error":"Exit code 1"}' HOME="$tmp"
 [ "$(wc -l < "$tmp/.claude/logs/tool-failures.jsonl")" -eq 1 ] || { fail=$((fail + 1)); echo 'FAIL log: no line written'; }
-
-# stop-check
-check 'stop: not opted in' stop-check.sh 0 '{"stop_hook_active":false,"cwd":"/"}' _=1
-check 'stop: already continuing' stop-check.sh 0 '{"stop_hook_active":true,"cwd":"/"}' CLAUDE_STOP_CHECK=1
-check 'stop: outside git' stop-check.sh 0 "$(jq -cn --arg d "$tmp" '{stop_hook_active: false, cwd: $d}')" CLAUDE_STOP_CHECK=1
 
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

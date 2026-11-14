@@ -1,2 +1,3 @@
 node_modules/
 .last-eval.json
+claude-evals/evals/providers.yaml

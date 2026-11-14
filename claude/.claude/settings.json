@@ -9,16 +9,9 @@
     "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
     "CLAUDE_CODE_SUBAGENT_MODEL": "claude-haiku-5-5",
     "CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL": "claude-sonnet-5-5",
-    "MAX_THINKING_TOKENS": "32000",
     "BASH_DEFAULT_TIMEOUT_MS": "600000",
     "EDITOR": "vim",
-    "VISUAL": "vim",
-    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
-    "OTEL_METRICS_EXPORTER": "otlp",
-    "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc",
-    "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317",
-    "OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE": "cumulative",
-    "OTEL_METRICS_INCLUDE_REPOSITORY": "true"
+    "VISUAL": "vim"
   },
   "attribution": {
     "commit": "",
@@ -186,10 +179,6 @@
       {
         "matcher": "",
         "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/stop-check.sh"
-          },
           {
             "type": "command",
             "command": "~/.claude/hooks/notify.sh 'Klaar en wacht op je volgende prompt'"

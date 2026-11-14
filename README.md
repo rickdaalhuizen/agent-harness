@@ -1,10 +1,10 @@
 # agent-harness
 
-Claude Code configuration, stowed into `~/.claude`, plus the evals and benchmarks that keep it honest.
+Claude Code configuration, stowed into `~/.claude`, plus the evals that keep it honest.
 
 ```
 claude/.claude/      CLAUDE.md, rules, hooks, skills, agents, workflows, settings.json
-claude-evals/        promptfoo suite, fixtures, hook tests, harness benchmark
+claude-evals/        promptfoo suite, fixtures, hook tests, benchmark results
 fish/                ev and claude-usage functions
 pi/                  system prompt for pi
 ```
@@ -14,7 +14,7 @@ pi/                  system prompt for pi
 | Layer | Where | What it does |
 | - | - | - |
 | Instructions | `CLAUDE.md`, `rules/*.md` | Always-on rules. `frontend.md` and `graphics.md` load only for matching file paths. |
-| Hooks | `hooks/*.sh`, wired in `settings.json` | `bash-guard.sh` blocks `cd x &&`, pipes into grep/cat/head and watch mode. `linter.sh` autofixes an edited file and reports what is left. `state.sh` injects git state after compaction. `compact-instructions.sh` steers the compaction summary. `log-failure.sh` logs every failed tool call. `stop-check.sh` blocks a stop while lint or typecheck is red, opt in with `CLAUDE_STOP_CHECK=1`. |
+| Hooks | `hooks/*.sh`, wired in `settings.json` | `bash-guard.sh` blocks `cd x &&`, pipes into grep/cat/head and watch mode. `linter.sh` autofixes an edited file and reports what is left. `state.sh` injects git state after compaction. `compact-instructions.sh` steers the compaction summary. `log-failure.sh` logs every failed tool call. |
 | Skills | `skills/*/SKILL.md` | Manual-only workflows: `/advice`, `/architect`, `/audit`, `/frontend`, `/issue`, `/performance`, `/skill-improver`, `/failures`. |
 | Agents | `agents/qa.md` | Read-only QA on haiku: lint, typecheck, tests, file scope. |
 | Workflows | `workflows/*.js` | `task-qa`, `pr`, `bug-theories`, `research`, each with a refute stage. |
@@ -45,7 +45,7 @@ promptfoo view      # outputs side by side, with the failing assertion per cell
 
 A row is a test, a column is a provider, so a red cell reads "this rule breaks for this model at this effort".
 
-When a new model ships: add it to `availableModels`, run `ev '' <label>` three times next to the current default, run the three benchmark tasks with `bench/run.sh <task> <label> 5 <model> <effort>`, and switch the default in `settings.json` only when the new model passes at least as many tests and its benchmark cost is not higher by more than the spread. `ev hooks` needs no rerun, hooks do not depend on the model.
+When a new model ships: add it to `availableModels`, run `ev '' <label>` three times next to the current default, and switch the default in `settings.json` only when the new model passes at least as many tests at no higher latency. `ev hooks` needs no rerun, hooks do not depend on the model.
 
 Example: advice broke a different rule on four of seven providers, a second question or a missing closing line. Fixed labels for the closing lines and "the question is the only `?`" took it to 10 of 10. A red cell is a skill to fix with `/skill-improver` when the model missed a clear rule, and a test to fix when the output was right and the regex too narrow.
 
@@ -63,15 +63,7 @@ Rules for reading a grid:
 
 ### Harness benchmark
 
-`claude-evals/bench/run.sh` runs a task N times in a fresh fixture copy and reports medians from the stream-json transcript: tool calls, compound Bash commands, hook blocks, compactions, turns, tokens, cost, lint and typecheck state afterwards.
-
-```sh
-HARNESS_BASELINE=1 bench/run.sh bash-discipline baseline 5   # hooks off
-bench/run.sh bash-discipline hooks 5                         # hooks on
-COMPACT_WINDOW=90000 bench/run.sh compaction-survival hooks 3
-```
-
-`HARNESS_BASELINE=1` turns the hooks off for the baseline arm. Batches serialize on a lock and restore `settings.json` after every run. Results land in `bench/results/<task>-<label>.jsonl`.
+`claude-evals/bench/results/` holds a one-off comparison of the same tasks with and without hooks, on Sonnet medium. In short tasks the hooks made no difference. Across several compactions, the guard blocked the violations that slipped through without it. The script that produced it is in git history.
 
 ### Failure loop
 

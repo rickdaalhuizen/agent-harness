@@ -1,8 +1,6 @@
 #!/bin/sh
 # SessionStart after compact, resume or clear. Plain stdout becomes context.
 # Mechanical git state only: a summary loses this, git does not.
-# HARNESS_BASELINE=1 turns the hook off, so evals can compare against a run without it.
-[ -z "${HARNESS_BASELINE:-}" ] || exit 0
 input=$(cat)
 source=$(printf '%s' "$input" | jq -r '.source // "unknown"')
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty')

@@ -3,8 +3,6 @@
 # PHP goes to Mago in projects with a mago.toml, everything else to a local Oxlint and Oxfmt,
 # so other repos are left alone and nothing is downloaded.
 # Exit 2 on a PostToolUse hook does not block, it only shows stderr to Claude.
-# HARNESS_BASELINE=1 turns the hook off, so evals can compare against a run without it.
-[ -z "${HARNESS_BASELINE:-}" ] || exit 0
 file=$(jq -r '.tool_input.file_path // empty')
 [ -n "$file" ] || exit 0
 
