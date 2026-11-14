@@ -6,6 +6,7 @@ export const meta = {
 }
 
 const { symptom, theories: given } = args ?? {}
+if (!symptom) return { cause: null, reason: 'no symptom given' }
 const MAX_THEORIES = 3
 
 const THEORIES_SCHEMA = {
@@ -41,7 +42,7 @@ const RANK_SCHEMA = {
   required: ['cause', 'fix', 'confidence', 'next'],
 }
 
-const rules = 'Read-only: do not edit files. Run every command on its own, without `;`, `&&`, `cd` or pipes. Prefer Grep and Read.'
+const rules = 'Read-only: do not edit files.'
 
 phase('Theorize')
 let theories = given
@@ -61,18 +62,22 @@ const results = await pipeline(
       `Symptom: ${symptom}\nTheory: ${theory}\n\nFind evidence for or against this theory in the code. Set supported=true only with concrete file:line evidence. ${rules}`,
       { label: `investigate:${theory.slice(0, 40)}`, phase: 'Investigate', schema: EVIDENCE_SCHEMA },
     ),
-  (found, theory) =>
-    found && found.supported
-      ? agent(
-          `Symptom: ${symptom}\nTheory: ${theory}\nEvidence: ${found.evidence}\n\nTry to refute this. Check whether the evidence really explains the symptom. When unsure, refuted=true. ${rules}`,
-          { label: `refute:${theory.slice(0, 40)}`, phase: 'Investigate', schema: REFUTE_SCHEMA, effort: 'low' },
-        ).then(v => (v && !v.refuted ? { theory, ...found } : null))
-      : null,
+  (found, theory) => {
+    if (!found) return { theory, survived: false, evidence: '', why: 'investigator did not return' }
+    if (!found.supported) return { theory, survived: false, evidence: found.evidence, why: 'no evidence in the code' }
+    return agent(
+      `Symptom: ${symptom}\nTheory: ${theory}\nEvidence: ${found.evidence}\n\nTry to refute this. Check whether the evidence really explains the symptom. When unsure, refuted=true. ${rules}`,
+      { label: `refute:${theory.slice(0, 40)}`, phase: 'Investigate', schema: REFUTE_SCHEMA, effort: 'low' },
+    ).then(v => ({ theory, ...found, survived: v?.refuted === false, why: v?.reason ?? 'refuter did not return' }))
+  },
 )
 
-const survivors = results.filter(Boolean)
+const checked = results.filter(Boolean)
+const survivors = checked.filter(r => r.survived)
 log(`${survivors.length}/${theories.length} theories survived`)
-if (survivors.length === 0) return { cause: null, reason: 'all theories refuted', theories }
+if (survivors.length === 0) {
+  return { cause: null, reason: 'no theory survived', checked: checked.map(({ theory, evidence, why }) => ({ theory, evidence, why })) }
+}
 
 phase('Verdict')
 const verdict = await agent(

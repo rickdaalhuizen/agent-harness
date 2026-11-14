@@ -51,7 +51,7 @@ const LENSES = [
   },
 ]
 
-const results = await pipeline(
+const reviews = await pipeline(
   LENSES,
   lens =>
     agent(
@@ -59,17 +59,25 @@ const results = await pipeline(
       { label: `review:${lens.key}`, phase: 'Review', schema: FINDINGS_SCHEMA },
     ),
   review =>
+    review &&
     parallel(
       review.findings.map(f => () =>
         agent(
           `Try to refute this review finding on \`git diff ${base}...HEAD\`: ${f.file}:${f.line}, "${f.summary}". Read the code. Set real=false if it is wrong, already handled, or outside the diff. When unsure, real=false.`,
           { label: `verify:${f.file}`, phase: 'Verify', schema: VERDICT_SCHEMA, effort: 'low' },
-        ).then(v => (v && v.real ? { ...f, reason: v.reason } : null)),
+        ).then(v => (v?.real === false ? null : { ...f, reason: v?.reason ?? 'not verified, the verifier did not return' })),
       ),
     ),
 )
 
-const confirmed = results.flat().filter(Boolean)
+// a review that did not return looks exactly like a clean one, so it blocks the PR
+const missing = LENSES.filter((_, i) => !reviews[i]).map(l => l.key)
+if (missing.length > 0) {
+  log(`review missing for ${missing.join(', ')}, no PR created`)
+  return { pr: null, missing }
+}
+
+const confirmed = reviews.flat().filter(Boolean)
 const blocking = confirmed.filter(f => f.blocking)
 
 if (blocking.length > 0) {
@@ -80,8 +88,6 @@ if (blocking.length > 0) {
 phase('PR')
 const pr = await agent(
   `Squash the current branch into one commit and open a GitHub PR against ${base}.
-
-Run every command on its own, without \`;\`, \`&&\`, \`cd\` or pipes. Use \`git -C <path>\` if needed, and the Grep/Read tools instead of grep/cat.
 
 1. Stop and report if \`git status --porcelain\` is not empty, or if the branch already has an upstream (\`git rev-parse --abbrev-ref @{u}\` succeeds). Never force push.
 2. Get the fork point with \`git merge-base ${base} HEAD\`, then \`git reset --soft <that sha>\`.

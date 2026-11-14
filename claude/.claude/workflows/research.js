@@ -1,7 +1,7 @@
 export const meta = {
   name: 'research',
   description: 'Research a complex integration question in parallel, verify every claim, write a decision document',
-  whenToUse: 'Hard integration or design question. Args: {question: string, context?: string, out?: string, vault?: string, note?: string} (out = file path, vault + note = Obsidian note path).',
+  whenToUse: 'Hard integration or design question. Args: {question: string, context?: string}. Returns the document as markdown.',
   phases: [
     { title: 'Plan', detail: 'split into sub-questions' },
     { title: 'Research', detail: 'one agent per sub-question, then a refute pass' },
@@ -9,7 +9,8 @@ export const meta = {
   ],
 }
 
-const { question, context = '', out, vault, note } = args ?? {}
+const { question, context = '' } = args ?? {}
+if (!question) return { doc: null, reason: 'no question given' }
 const MAX_SUBQUESTIONS = 4
 
 const PLAN_SCHEMA = {
@@ -54,13 +55,17 @@ const CHECK_SCHEMA = {
   properties: {
     unsupported: {
       type: 'array',
-      items: { type: 'object', properties: { claim: { type: 'string' }, reason: { type: 'string' } }, required: ['claim', 'reason'] },
+      items: {
+        type: 'object',
+        properties: { n: { type: 'number', description: 'number of the claim in the list' }, reason: { type: 'string' } },
+        required: ['n', 'reason'],
+      },
     },
   },
   required: ['unsupported'],
 }
 
-const rules = 'Run every command on its own, without `;`, `&&`, `cd` or pipes. Prefer Grep and Read for code, context7 for library docs, web search for the rest. Read-only: do not edit files. Also search our Obsidian vaults with `obsidian vault=<Rick|Flux> search query=<text>` and `obsidian read path=<path>`.'
+const rules = 'Read-only: do not edit files. Use context7 for library docs, web search for the rest. Also search our Obsidian vaults with `obsidian vault=<Rick|Flux> search query=<text>` and `obsidian read path=<path>`.'
 
 phase('Plan')
 const plan = await agent(
@@ -77,16 +82,23 @@ const findings = await pipeline(
       `Overall question: ${question}\nSub-question: ${sub.q}\nLook in: ${sub.sources}\n\nAnswer with concrete claims, each with a source (URL, doc section or file:line). Never state a claim you cannot source. List what you could not find as unknowns. ${rules}`,
       { label: `research:${sub.q.slice(0, 40)}`, phase: 'Research', schema: CLAIMS_SCHEMA },
     ),
-  (found, sub) =>
-    found && found.claims.length > 0
-      ? agent(
-          `Sub-question: ${sub.q}\nClaims:\n${found.claims.map(c => `- ${c.claim} (${c.source})`).join('\n')}\n\nCheck each claim against its source. Report the ones that are wrong, outdated or not backed by the source. When unsure, report it as unsupported. ${rules}`,
-          { label: `check:${sub.q.slice(0, 40)}`, phase: 'Research', schema: CHECK_SCHEMA, effort: 'low' },
-        ).then(check => {
-          const bad = new Set((check?.unsupported ?? []).map(u => u.claim))
-          return { q: sub.q, claims: found.claims.filter(c => !bad.has(c.claim)), dropped: check?.unsupported ?? [], unknowns: found.unknowns }
-        })
-      : { q: sub.q, claims: [], dropped: [], unknowns: found?.unknowns ?? ['no result'] },
+  (found, sub) => {
+    if (!found || found.claims.length === 0) return { q: sub.q, claims: [], dropped: [], unknowns: found?.unknowns ?? ['no result'] }
+    return agent(
+      `Sub-question: ${sub.q}\nClaims:\n${found.claims.map((c, i) => `${i + 1}. ${c.claim} (${c.source})`).join('\n')}\n\nCheck each claim against its source. Report the numbers of the ones that are wrong, outdated or not backed by the source. When unsure, report it as unsupported. ${rules}`,
+      { label: `check:${sub.q.slice(0, 40)}`, phase: 'Research', schema: CHECK_SCHEMA, effort: 'low' },
+    ).then(check => {
+      // a checker that did not return verified nothing, so every claim counts as unverified
+      if (!check) return { q: sub.q, claims: [], dropped: found.claims.map(c => ({ ...c, reason: 'checker did not return' })), unknowns: found.unknowns }
+      const bad = new Map(check.unsupported.map(u => [u.n, u.reason]))
+      return {
+        q: sub.q,
+        claims: found.claims.filter((_, i) => !bad.has(i + 1)),
+        dropped: found.claims.flatMap((c, i) => (bad.has(i + 1) ? [{ ...c, reason: bad.get(i + 1) }] : [])),
+        unknowns: found.unknowns,
+      }
+    })
+  },
 )
 
 const done = findings.filter(Boolean)
@@ -94,8 +106,8 @@ log(`${done.reduce((n, f) => n + f.dropped.length, 0)} unsupported claim(s) drop
 
 phase('Write')
 const doc = await agent(
-  `Write a decision document for this question: ${question}\nContext: ${context}\n\nVerified findings:\n${JSON.stringify(done, null, 1)}\n\nStructure: Question, Options (with what each costs us), Recommendation (one option, why), Risks, Unverified (unknowns and dropped claims, so nothing is silently assumed), Open questions for the author (only things the sources cannot answer, sharp and specific). Cite sources inline. No intro, no filler, no summary at the end. Write in the language of the question.${vault && note ? ` Save it with \`obsidian vault=${vault} create path="${note}" content=...\`.` : out ? ` Save it to ${out}.` : ' Return the markdown.'}`,
+  `Write a decision document for this question: ${question}\nContext: ${context}\n\nVerified findings:\n${JSON.stringify(done, null, 1)}\n\nStructure: Question, Options (with what each costs us), Recommendation (one option, why), Risks, Unverified (unknowns and dropped claims, so nothing is silently assumed), Open questions for the author (only things the sources cannot answer, sharp and specific). Cite sources inline. No intro, no filler, no summary at the end. Write in the language of the question. Return only the markdown.`,
   { label: 'write', phase: 'Write' },
 )
 
-return { doc: vault && note ? `saved to ${vault}:${note}` : out ? `saved to ${out}` : doc }
+return { doc }
