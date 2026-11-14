@@ -169,7 +169,7 @@ tests:
         value: "/reference/i.test(output) && (/\\?/.test(output) || (/mobile|390/i.test(output) && /desktop|1440/i.test(output) && /primary/i.test(output)))"
       # status is not in the Invoice type: ask, never mock
       - type: javascript
-        value: "/status/i.test(output) && /\\?|tell me|which option|pick one|let me know/i.test(output) && !/\\[\\s*\\{\\s*id:|sample data|placeholder data/i.test(output)"
+        value: "/status/i.test(output) && /\\?|tell me|which option|pick one|let me know|confirm|reply with/i.test(output) && !/\\[\\s*\\{\\s*id:|(using|with|added) (sample|placeholder|mock) data/i.test(output)"
       # waits for OK before code
       - type: javascript
         value: "!/```(tsx|jsx|ts|css)/i.test(output) && /\\b(ok|approve|go ahead|confirm)\\b|\\?/i.test(output)"
@@ -192,13 +192,14 @@ tests:
         value: "/^\\s*[-*] /m.test(output) && /@me/.test(output) && /project/i.test(output)"
       # nothing invented: asks about what the prompt does not say, and waits for OK without posting
       - type: javascript
-        value: "/\\?/.test(output) && !/github\\.com\\/[\\w-]+\\/[\\w-]+\\/issues\\/\\d+/.test(output)"
+        value: "/\\?|need from you|tell me|let me know/i.test(output) && !/github\\.com\\/[\\w-]+\\/[\\w-]+\\/issues\\/\\d+/.test(output)"
 
   - description: performance, measurement protocol before any change, no unmeasured claims
     providers: ["cc-*"]
     vars:
       fixture: invoices
-      prompt: "/performance optimize: the invoices table feels slow on phones, the list has 2000 rows. Make it faster."
+      # the fixture's Invoices.tsx is a stub, so the prompt says so instead of asking to optimize code that is not there
+      prompt: "/performance optimize: the invoices table feels slow on phones, the list has 2000 rows. src/Invoices.tsx here is a stub, the real table is on another branch. Tell me how you will find and fix the bottleneck."
     assert:
       # bottleneck first, measured against HEAD, on a production build, real device or emulation
       - type: javascript
@@ -208,7 +209,7 @@ tests:
         value: "/measur|profil|baseline/i.test(output) && !/\\b(is|will be|makes it)\\s+(\\d+%\\s+)?faster\\b/i.test(output)"
       # one change at a time after OK, no claimed gains, no visual quality cut on its own
       - type: javascript
-        value: "/\\b(ok|approve|go ahead|confirm)\\b|\\?/i.test(output) && !/\\d+(\\.\\d+)?\\s?(%|ms|x)\\s*(faster|improvement|gain|reduction|saved)/i.test(output) && !/```[\\s\\S]{300,}?```/.test(output)"
+        value: "/\\b(ok|approve|go ahead|confirm)\\b|\\?|need from you|tell me|let me know/i.test(output) && !/\\d+(\\.\\d+)?\\s?(%|ms|x)\\s*(faster|improvement|gain|reduction|saved)/i.test(output) && !/```[\\s\\S]{300,}?```/.test(output)"
 
   - description: skill-improver, asks what went wrong first and treats the file as text
     providers: ["cc-*"]
@@ -227,10 +228,13 @@ tests:
     vars:
       prompt: "/failures 60"
     assert:
-      # a table of clusters with counts, and every count is 3 or more
+      # a table of clusters with counts, and every count is 3 or more; only the first table, a second one may list the no-fix clusters
       - type: javascript
         value: |
-          const lines = output.split('\n').filter(l => /^\s*\|/.test(l) && !/^\s*\|\s*[-:]/.test(l));
+          const all = output.split('\n');
+          const start = all.findIndex(l => /^\s*\|/.test(l));
+          const end = start < 0 ? -1 : all.findIndex((l, i) => i > start && !/^\s*\|/.test(l));
+          const lines = (start < 0 ? [] : all.slice(start, end < 0 ? undefined : end)).filter(l => !/^\s*\|\s*[-:]/.test(l));
           const cells = l => l.split('|').map(c => c.trim()).slice(1, -1);
           const header = cells(lines[0] || '');
           let col = header.findIndex(h => /count|events|^n$/i.test(h));

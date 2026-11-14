@@ -20,5 +20,5 @@ Input: $ARGUMENTS
 - Project: the linked one. Several or none linked: ask, from `gh project list --owner <owner>`.
 - Type: only if the repo has types, default `Feature`.
 - Milestone: if any are open, ask which one or none.
-- Show title, type, milestone, project and body, and wait for my OK before posting.
+- Show title, type, milestone, project, assignee and body as a list, also when fields are still open or the repo can't be reached. Wait for my OK before posting.
 - Reply with the URL.
