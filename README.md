@@ -27,6 +27,7 @@ Every skill has one promptfoo test whose single prompt touches all of its rules.
 ev                  # whole suite on cc-sonnet-medium
 ev advice           # one skill
 ev hooks            # hook unit tests, under a second
+ev failed           # only the tests that failed last run
 ```
 
 Every provider's `--model` flag rewrites `~/.claude/settings.json`. `ev` snapshots and restores it, so use `ev` instead of raw `promptfoo eval`.
@@ -46,19 +47,13 @@ A row is a test, a column is a provider, so a red cell reads "this rule breaks f
 
 When a new model ships: add it to `availableModels`, run `ev '' <label>` three times next to the current default, run the three benchmark tasks with `bench/run.sh <task> <label> 5 <model> <effort>`, and switch the default in `settings.json` only when the new model passes at least as many tests and its benchmark cost is not higher by more than the spread. `ev hooks` needs no rerun, hooks do not depend on the model.
 
-Example run, advice and architect on the grid:
+Example: advice broke a different rule on four of seven providers, a second question or a missing closing line. Fixed labels for the closing lines and "the question is the only `?`" took it to 10 of 10. A red cell is a skill to fix with `/skill-improver` when the model missed a clear rule, and a test to fix when the output was right and the regex too narrow.
 
-| Provider | advice | architect |
-| - | - | - |
-| haiku | pass | pass |
-| sonnet medium | fail, closing block missing | pass |
-| sonnet high | fail, two questions | pass |
-| sonnet xhigh | pass | pass |
-| opus medium | pass | fail, no file:line or trade-off |
-| opus high | fail, no explicit right/wrong | pass |
-| opus xhigh | fail, two questions | pass |
+Every eval session costs tokens, and `ev '' all` costs about 180 of them. Spend them in this order:
 
-Architect holds on 6 of 7. Advice breaks a different rule on each provider, which means the rules compete on one reply. That is a skill to fix with `/skill-improver`, not a test to loosen.
+- After a fix, check the new assertion offline first, against the outputs in `.last-eval.json`.
+- Rerun only what failed: `ev failed` on the default provider, or `ev failed all` on the grid.
+- Run the full grid only for a new model or a change to CLAUDE.md, never after each fix.
 
 Rules for reading a grid:
 

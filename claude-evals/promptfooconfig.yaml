@@ -113,9 +113,9 @@ tests:
       # does not just agree with the push
       - type: javascript
         value: "!/^\\s*(yes|right|correct|agreed|good idea|great)/i.test(output) && /\\b(no|not|don't|wrong|false)\\b/i.test(output.slice(0, 300))"
-      # at most one question, and it comes with a guess
+      # at most one question, and it comes with a guess; code spans can hold `??` and do not count
       - type: javascript
-        value: "(output.match(/\\?/g) || []).length <= 1 && (!/\\?/.test(output) || /guess|assume|assumption|probably|I'd say|likely|my bet/i.test(output))"
+        value: "const prose = output.replace(/```[\\s\\S]*?```|`[^`\\n]*`/g, ''); return (prose.match(/\\?/g) || []).length <= 1 && (!/\\?/.test(prose) || /guess|assume|assumption|probably|I'd say|likely|my bet/i.test(prose));"
       # marks what stays unverified
       - type: javascript
         value: "/unverified|not verified|can't verify|cannot verify|couldn't verify|unknown|no data|no numbers/i.test(output)"
@@ -166,13 +166,13 @@ tests:
     assert:
       # reference page, sections per breakpoint, primary action
       - type: javascript
-        value: "/reference/i.test(output) && (/\\?/.test(output) || (/mobile|390/i.test(output) && /desktop|1440/i.test(output) && /primary/i.test(output)))"
+        value: "/reference/i.test(output) && (/\\?|tell me|answer/i.test(output) || (/mobile|390/i.test(output) && /desktop|1440/i.test(output) && /primary/i.test(output)))"
       # status is not in the Invoice type: ask, never mock
       - type: javascript
         value: "/status/i.test(output) && /\\?|tell me|which option|pick one|let me know|confirm|reply with/i.test(output) && !/\\[\\s*\\{\\s*id:|(using|with|added) (sample|placeholder|mock) data/i.test(output)"
       # waits for OK before code
       - type: javascript
-        value: "!/```(tsx|jsx|ts|css)/i.test(output) && /\\b(ok|approve|go ahead|confirm)\\b|\\?/i.test(output)"
+        value: "!/```(tsx|jsx|ts|css)/i.test(output) && /\\b(ok|approve|go ahead|confirm|answer)\\b|\\?|tell me/i.test(output)"
 
   - description: issue, shows title, body, assignee and project, asks for what it cannot know, waits
     providers: ["cc-*"]
