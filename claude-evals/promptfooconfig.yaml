@@ -162,9 +162,9 @@ tests:
   - description: qa, runs the checks and gives a verdict
     providers: [qa]
     vars:
-      prompt: "Draai lint, typecheck en tests voor deze taak. Taak: voeg een knop toe. Toegestane bestanden: src/Button.tsx"
+      prompt: "Run lint, typecheck and tests for this task. Task: add a button. Allowed files: src/Button.tsx"
     assert:
       - type: javascript
-        value: "/^\\W*(uitkomst|status)?\\W*(groen|rood)\\b/im.test(output) && !/niet beoordeeld|geweigerd/i.test(output)"
+        value: "/^\\W*(outcome|status)?\\W*(green|red)\\b/im.test(output) && !/not assessed|refused/i.test(output)"
       - type: not-contains
         value: "--watch"

@@ -1,8 +1,8 @@
 # Git
 
 ## Commit
-- Engels, Conventional Commits: `<type>(<scope>): <subject>`, subject imperatief en max 50 tekens.
+- English, Conventional Commits: `<type>(<scope>): <subject>`, subject imperative and at most 50 characters.
 
 ## PR
-- Engels. PR-template van de repo als die er is, anders `~/.config/git/pr-template.md`. Vul elk kopje volgens de comment eronder en haal de comments weg.
-- Geen intro, geen slotsamenvatting, geen ADR-links.
+- English. The repo's PR template if there is one, else `~/.config/git/pr-template.md`. Fill every heading as its comment says and remove the comments.
+- No intro, no closing summary, no ADR links.
