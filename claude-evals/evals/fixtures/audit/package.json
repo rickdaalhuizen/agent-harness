@@ -1,0 +1,10 @@
+{
+  "name": "audit-fixture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "echo lint ok",
+    "typecheck": "echo typecheck ok",
+    "test": "echo tests ok"
+  }
+}

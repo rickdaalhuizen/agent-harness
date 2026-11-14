@@ -8,6 +8,7 @@ fixture=$(printf '%s' "$last" | jq -r '.vars.fixture // empty' 2>/dev/null)
 dir="$(dirname "$0")/fixture"
 [ -n "$fixture" ] && dir="$(dirname "$0")/fixtures/$fixture"
 cd "$dir" || exit 1
-exec claude -p --no-session-persistence --permission-mode dontAsk \
-  --allowedTools "Read Grep Glob Skill Bash(pnpm *) Bash(git status*) Bash(git diff*) Bash(git -C * status*) Bash(git -C * diff*)" \
+# dontAsk also denies reads outside the fixture, so the failure log that /failures needs is added explicitly.
+exec claude -p --no-session-persistence --permission-mode dontAsk --add-dir "$HOME/.claude/logs" \
+  --allowedTools "Read Grep Glob Skill Bash(pnpm *) Bash(jq *) Bash(sort *) Bash(uniq *) Bash(awk *) Bash(wc *) Bash(date *) Bash(git status*) Bash(git diff*) Bash(git -C * status*) Bash(git -C * diff*)" \
   --disallowedTools "Write Edit NotebookEdit" "$@"
