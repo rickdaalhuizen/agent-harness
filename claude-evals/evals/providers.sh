@@ -1,7 +1,7 @@
 #!/bin/sh
 # Writes evals/providers.yaml from availableModels in ~/.claude/settings.json: one provider per model and effort,
 # labelled cc-<model>-<effort>, so a model added to settings is in the next eval run without editing the config.
-# Haiku takes no effort flag, fable runs at medium and high only. The qa provider runs the qa agent with its own model.
+# Haiku takes no effort flag. The qa provider runs the qa agent with its own model.
 out="$(dirname "$0")/providers.yaml"
 settings="$HOME/.claude/settings.json"
 {
@@ -13,10 +13,7 @@ settings="$HOME/.claude/settings.json"
         printf -- '- id: "exec:evals/claude.sh --model %s"\n  label: cc-%s\n' "$model" "$short"
         ;;
       *)
-        efforts='medium high xhigh'
-        # fable costs the most per token, xhigh adds cost without telling more
-        case "$model" in *fable*) efforts='medium high' ;; esac
-        for effort in $efforts; do
+        for effort in medium high xhigh; do
           printf -- '- id: "exec:evals/claude.sh --model %s --effort %s"\n  label: cc-%s-%s\n' "$model" "$effort" "$short" "$effort"
         done
         ;;

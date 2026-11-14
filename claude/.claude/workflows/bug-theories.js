@@ -80,6 +80,17 @@ if (survivors.length === 0) {
   return { cause: null, reason: 'no theory survived', checked: checked.map(({ theory, evidence, why }) => ({ theory, evidence, why })) }
 }
 
+if (survivors.length === 1) {
+  const [s] = survivors
+  return {
+    cause: s.theory,
+    fix: s.fix,
+    confidence: s.reproduction ? 'high' : 'medium',
+    next: s.reproduction ? '' : 'reproduce the symptom before fixing',
+    survivors: [s.theory],
+  }
+}
+
 phase('Verdict')
 const verdict = await agent(
   `Symptom: ${symptom}\n\nSurviving theories with evidence:\n${survivors.map((s, i) => `${i + 1}. ${s.theory}\n   Evidence: ${s.evidence}\n   Reproduction: ${s.reproduction || 'none'}\n   Fix: ${s.fix}`).join('\n')}\n\nPick the most likely root cause and its smallest fix. A theory with a reproduction outweighs one with only code reading. If several apply, say so in cause. ${rules}`,

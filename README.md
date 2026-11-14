@@ -17,7 +17,7 @@ pi/                  system prompt for pi
 | Hooks | `hooks/*.sh`, wired in `settings.json` | `bash-guard.sh` blocks `cd x &&`, pipes into grep/cat/head and watch mode. `linter.sh` autofixes an edited file and reports what is left. `state.sh` injects git state after compaction. `compact-instructions.sh` steers the compaction summary. `log-failure.sh` logs every failed tool call. |
 | Skills | `skills/*/SKILL.md` | Manual-only workflows: `/advice`, `/architect`, `/audit`, `/frontend`, `/issue`, `/performance`, `/skill-improver`, `/failures`. |
 | Agents | `agents/qa.md` | Read-only QA on haiku: lint, typecheck, tests, file scope. |
-| Workflows | `workflows/*.js` | `pr` runs lint, typecheck and tests before any review, and blocks only on findings with a concrete failure scenario. `bug-theories` prefers theories it can reproduce. `research` checks every claim and then the finished document against its sources. In all of them a missing answer never counts as a pass. `task-qa` repeats qa and fix until green. |
+| Workflows | `workflows/*.js` | `pr` runs lint, typecheck and tests before any review, and blocks only on findings with a concrete failure scenario. `bug-theories` prefers theories it can reproduce. `research` checks the finished document against its sources. In all of them a missing answer never counts as a pass. |
 
 ## Evals
 
@@ -34,7 +34,7 @@ Every provider's `--model` flag rewrites `~/.claude/settings.json`. `ev` snapsho
 
 ### Skills across models and effort levels
 
-`evals/providers.sh` reads `availableModels` from `~/.claude/settings.json` and writes `evals/providers.yaml`: one provider per model and effort level (medium, high, xhigh; haiku without effort, fable at medium and high only because it costs the most), labelled `cc-<model>-<effort>`. `ev` runs it before every eval, so a model added to settings is in the next run without touching the config. Every skill test is tagged `providers: ["cc-*"]`, and one filter switches between a single provider and the full grid.
+`evals/providers.sh` reads `availableModels` from `~/.claude/settings.json` and writes `evals/providers.yaml`: one provider per model and effort level (medium, high, xhigh; haiku without effort), labelled `cc-<model>-<effort>`. `ev` runs it before every eval, so a model added to settings is in the next run without touching the config. Every skill test is tagged `providers: ["cc-*"]`, and one filter switches between a single provider and the full grid.
 
 ```fish
 ev advice all       # one skill on every provider
