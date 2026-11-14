@@ -1,0 +1,39 @@
+#!/bin/sh
+# PreToolUse guard for Bash. Exit 2 blocks the call and hands stderr to Claude as the reason.
+# HARNESS_BASELINE=1 turns the hook off, so evals can compare against a run without it.
+[ -z "${HARNESS_BASELINE:-}" ] || exit 0
+cmd=$(jq -r '.tool_input.command // empty')
+[ -n "$cmd" ] || exit 0
+
+# Heredoc bodies are data, not commands: strip them before matching.
+cmd=$(printf '%s\n' "$cmd" | awk '
+  /<<-?[ \t]*['"'"'"]?[A-Za-z_][A-Za-z0-9_]*['"'"'"]?/ {
+    tag = $0; sub(/.*<<-?[ \t]*['"'"'"]?/, "", tag); sub(/['"'"'"]?[^A-Za-z0-9_].*$/, "", tag)
+    print; skip = 1; next
+  }
+  skip && $0 == tag { skip = 0; next }
+  !skip { print }
+')
+
+block() {
+  printf '%s\n' "$1" >&2
+  exit 2
+}
+
+if printf '%s' "$cmd" | rg -q '(^|[;&|]\s*)cd\s+\S+\s*(&&|;)'; then
+  block "Blocked: cd chained with && or ;. Run one command per call and use git -C <dir> or pnpm -C <dir> instead."
+fi
+
+if printf '%s' "$cmd" | rg -q '\|\s*(grep|cat|head)\b'; then
+  block "Blocked: pipe into grep, cat or head. Use rg, the Read tool, or write long output to a file in the scratchpad and rg in it."
+fi
+
+if printf '%s' "$cmd" | rg -q '(^|[;&|(]\s*|\b(exec|dlx|npx|bunx|pnpm|yarn|run)\s+|/\.bin/)vitest\b' && ! printf '%s' "$cmd" | rg -q '\bvitest\s+run\b'; then
+  block "Blocked: vitest without run starts watch mode and never exits. Use vitest run --reporter=dot."
+fi
+
+if printf '%s' "$cmd" | rg -q -- '--watch\b'; then
+  block "Blocked: --watch never exits. Run the one-shot variant."
+fi
+
+exit 0

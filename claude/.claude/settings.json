@@ -9,7 +9,6 @@
     "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
     "CLAUDE_CODE_SUBAGENT_MODEL": "claude-haiku-5-5",
     "CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL": "claude-sonnet-5-5",
-    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "40",
     "MAX_THINKING_TOKENS": "32000",
     "BASH_DEFAULT_TIMEOUT_MS": "600000",
     "EDITOR": "vim",
@@ -74,7 +73,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "claude-sonnet-5-5",
   "fallbackModel": [
     "claude-haiku-5-5"
   ],
@@ -90,15 +89,22 @@
     "artifact-design": "user-invocable-only",
     "artifact-diagramming": "user-invocable-only",
     "bug-theories": "user-invocable-only",
+    "built-in-browser": "user-invocable-only",
+    "chrome-browser": "user-invocable-only",
     "claude-api": "user-invocable-only",
     "code-review": "user-invocable-only",
+    "computer-use": "user-invocable-only",
     "dataviz": "user-invocable-only",
+    "deep-research": "user-invocable-only",
     "docs": "user-invocable-only",
+    "docx": "user-invocable-only",
     "fewer-permission-prompts": "user-invocable-only",
     "init": "user-invocable-only",
     "keybindings-help": "user-invocable-only",
     "loop": "user-invocable-only",
+    "pdf": "user-invocable-only",
     "plugin-authoring": "user-invocable-only",
+    "pptx": "user-invocable-only",
     "pr": "user-invocable-only",
     "research": "user-invocable-only",
     "run": "user-invocable-only",
@@ -108,16 +114,39 @@
     "skill-creator": "user-invocable-only",
     "task-qa": "user-invocable-only",
     "update-config": "user-invocable-only",
-    "workflow-authoring": "user-invocable-only"
+    "workflow-authoring": "user-invocable-only",
+    "xlsx": "user-invocable-only"
   },
   "hooks": {
-    "Notification": [
+    "SessionStart": [
       {
-        "matcher": "permission_prompt",
+        "matcher": "compact|resume|clear",
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/notify.sh 'Wacht op je toestemming'"
+            "command": "~/.claude/hooks/state.sh"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/compact-instructions.sh"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/bash-guard.sh"
           }
         ]
       }
@@ -133,10 +162,36 @@
         ]
       }
     ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/log-failure.sh"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/notify.sh 'Wacht op je toestemming'"
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "matcher": "",
         "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/stop-check.sh"
+          },
           {
             "type": "command",
             "command": "~/.claude/hooks/notify.sh 'Klaar en wacht op je volgende prompt'"
@@ -167,7 +222,7 @@
     "cc-plugin-telemetry@builtin": false,
     "pmndrs@pmndrs": false,
     "rust-analyzer-lsp@claude-plugins-official": true,
-    "apple@indie-apple-stack": true,
+    "apple@indie-apple-stack": false,
     "swift-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
@@ -208,7 +263,7 @@
   },
   "modelSettings": {
     "claude-sonnet-5-5": {
-      "effortLevel": "high"
+      "effortLevel": "medium"
     },
     "claude-opus-5-5": {
       "effortLevel": "high"
