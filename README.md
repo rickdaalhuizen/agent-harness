@@ -39,7 +39,7 @@ Every provider's `--model` flag rewrites `~/.claude/settings.json`. `ev` snapsho
 ```fish
 ev advice all       # one skill on every provider
 ev '' all           # the whole suite on every provider
-ev advice fable-high
+ev advice sonnet-high
 promptfoo view      # outputs side by side, with the failing assertion per cell
 ```
 
@@ -49,7 +49,7 @@ When a new model ships: add it to `availableModels`, run `ev '' <label>` three t
 
 Example: advice broke a different rule on four of seven providers, a second question or a missing closing line. Fixed labels for the closing lines and "the question is the only `?`" took it to 10 of 10. A red cell is a skill to fix with `/skill-improver` when the model missed a clear rule, and a test to fix when the output was right and the regex too narrow.
 
-Every eval session costs tokens, and `ev '' all` runs about 160 sessions. Spend them in this order:
+Every eval session costs tokens, and `ev '' all` runs about 75 sessions. Spend them in this order:
 
 - After a fix, check the new assertion offline first, against the outputs in `.last-eval.json`.
 - Rerun only what failed: `ev failed` on the default provider, or `ev failed all` on the grid.
