@@ -5,7 +5,7 @@ export const meta = {
   phases: [
     { title: 'Plan', detail: 'split into sub-questions' },
     { title: 'Research', detail: 'one agent per sub-question, then a refute pass' },
-    { title: 'Write', detail: 'decision document' },
+    { title: 'Write', detail: 'decision document, then a citation check' },
   ],
 }
 
@@ -22,7 +22,7 @@ const PLAN_SCHEMA = {
         type: 'object',
         properties: {
           q: { type: 'string' },
-          sources: { type: 'string', description: 'where to look: library docs, our codebase, web, dependency source' },
+          sources: { type: 'string', description: 'where to look: library docs, our codebase, web, dependency source, arXiv for algorithm, rendering or ML questions' },
         },
         required: ['q', 'sources'],
       },
@@ -65,7 +65,7 @@ const CHECK_SCHEMA = {
   required: ['unsupported'],
 }
 
-const rules = 'Read-only: do not edit files. Use context7 for library docs, web search for the rest. Also search our Obsidian vaults with `obsidian vault=<Rick|Flux> search query=<text>` and `obsidian read path=<path>`.'
+const rules = 'Read-only: do not edit files. Use context7 for library docs, web search for the rest. For arXiv, search with allowed_domains arxiv.org and read the abstract page, and prefer papers with code or a production report over benchmark-only results. Also search our Obsidian vaults with `obsidian vault=<Rick|Flux> search query=<text>` and `obsidian read path=<path>`.'
 
 phase('Plan')
 const plan = await agent(
@@ -109,5 +109,13 @@ const doc = await agent(
   `Write a decision document for this question: ${question}\nContext: ${context}\n\nVerified findings:\n${JSON.stringify(done, null, 1)}\n\nStructure: Question, Options (with what each costs us), Recommendation (one option, why), Risks, Unverified (unknowns and dropped claims, so nothing is silently assumed), Open questions for the author (only things the sources cannot answer, sharp and specific). Cite sources inline. No intro, no filler, no summary at the end. Write in the language of the question. Return only the markdown.`,
   { label: 'write', phase: 'Write' },
 )
+if (!doc) return { doc: null, reason: 'writer did not return' }
 
-return { doc }
+// the writer can add claims of its own, so the finished document is checked against the verified findings
+const audit = await agent(
+  `Document:\n${doc}\n\nVerified findings:\n${JSON.stringify(done.map(f => ({ q: f.q, claims: f.claims })), null, 1)}\n\nList every factual statement in the document that none of the verified claims backs. Recommendations and open questions are not factual statements. Quote each statement exactly.`,
+  { label: 'cite-check', phase: 'Write', schema: { type: 'object', properties: { unbacked: { type: 'array', items: { type: 'string' } } }, required: ['unbacked'] }, effort: 'low' },
+)
+const unbacked = audit?.unbacked ?? ['citation check did not return, nothing in this document was checked against the findings']
+if (unbacked.length === 0) return { doc }
+return { doc: `${doc}\n\n## Not backed by the research\n\n${unbacked.map(s => `- ${s}`).join('\n')}\n` }

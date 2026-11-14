@@ -17,7 +17,7 @@ pi/                  system prompt for pi
 | Hooks | `hooks/*.sh`, wired in `settings.json` | `bash-guard.sh` blocks `cd x &&`, pipes into grep/cat/head and watch mode. `linter.sh` autofixes an edited file and reports what is left. `state.sh` injects git state after compaction. `compact-instructions.sh` steers the compaction summary. `log-failure.sh` logs every failed tool call. |
 | Skills | `skills/*/SKILL.md` | Manual-only workflows: `/advice`, `/architect`, `/audit`, `/frontend`, `/issue`, `/performance`, `/skill-improver`, `/failures`. |
 | Agents | `agents/qa.md` | Read-only QA on haiku: lint, typecheck, tests, file scope. |
-| Workflows | `workflows/*.js` | `pr`, `bug-theories` and `research` check every finding with a refute stage, and a missing answer never counts as a pass. `task-qa` repeats qa and fix until green. |
+| Workflows | `workflows/*.js` | `pr` runs lint, typecheck and tests before any review, and blocks only on findings with a concrete failure scenario. `bug-theories` prefers theories it can reproduce. `research` checks every claim and then the finished document against its sources. In all of them a missing answer never counts as a pass. `task-qa` repeats qa and fix until green. |
 
 ## Evals
 

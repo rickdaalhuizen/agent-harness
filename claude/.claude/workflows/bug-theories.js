@@ -20,9 +20,10 @@ const EVIDENCE_SCHEMA = {
   properties: {
     supported: { type: 'boolean' },
     evidence: { type: 'string', description: 'file:line references and what they show' },
+    reproduction: { type: 'string', description: 'command or test you ran and the output that shows the symptom, empty if none' },
     fix: { type: 'string', description: 'smallest fix, empty if not supported' },
   },
-  required: ['supported', 'evidence', 'fix'],
+  required: ['supported', 'evidence', 'reproduction', 'fix'],
 }
 
 const REFUTE_SCHEMA = {
@@ -59,14 +60,14 @@ const results = await pipeline(
   theories,
   theory =>
     agent(
-      `Symptom: ${symptom}\nTheory: ${theory}\n\nFind evidence for or against this theory in the code. Set supported=true only with concrete file:line evidence. ${rules}`,
+      `Symptom: ${symptom}\nTheory: ${theory}\n\nFind evidence for or against this theory in the code. Set supported=true only with concrete file:line evidence. If an existing test or a read-only command can show the symptom under this theory, run it and put the command and its output in reproduction. ${rules}`,
       { label: `investigate:${theory.slice(0, 40)}`, phase: 'Investigate', schema: EVIDENCE_SCHEMA },
     ),
   (found, theory) => {
     if (!found) return { theory, survived: false, evidence: '', why: 'investigator did not return' }
     if (!found.supported) return { theory, survived: false, evidence: found.evidence, why: 'no evidence in the code' }
     return agent(
-      `Symptom: ${symptom}\nTheory: ${theory}\nEvidence: ${found.evidence}\n\nTry to refute this. Check whether the evidence really explains the symptom. When unsure, refuted=true. ${rules}`,
+      `Symptom: ${symptom}\nTheory: ${theory}\nEvidence: ${found.evidence}\nReproduction: ${found.reproduction || 'none'}\n\nTry to refute this. Rerun the reproduction if there is one. Check whether the evidence really explains the symptom. When unsure, refuted=true. ${rules}`,
       { label: `refute:${theory.slice(0, 40)}`, phase: 'Investigate', schema: REFUTE_SCHEMA, effort: 'low' },
     ).then(v => ({ theory, ...found, survived: v?.refuted === false, why: v?.reason ?? 'refuter did not return' }))
   },
@@ -81,7 +82,7 @@ if (survivors.length === 0) {
 
 phase('Verdict')
 const verdict = await agent(
-  `Symptom: ${symptom}\n\nSurviving theories with evidence:\n${survivors.map((s, i) => `${i + 1}. ${s.theory}\n   Evidence: ${s.evidence}\n   Fix: ${s.fix}`).join('\n')}\n\nPick the most likely root cause and its smallest fix. If several apply, say so in cause. ${rules}`,
+  `Symptom: ${symptom}\n\nSurviving theories with evidence:\n${survivors.map((s, i) => `${i + 1}. ${s.theory}\n   Evidence: ${s.evidence}\n   Reproduction: ${s.reproduction || 'none'}\n   Fix: ${s.fix}`).join('\n')}\n\nPick the most likely root cause and its smallest fix. A theory with a reproduction outweighs one with only code reading. If several apply, say so in cause. ${rules}`,
   { label: 'verdict', phase: 'Verdict', schema: RANK_SCHEMA },
 )
 
