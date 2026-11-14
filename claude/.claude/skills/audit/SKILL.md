@@ -10,7 +10,8 @@ allowed-tools: Read Grep Glob Edit Write Bash(git diff *) Bash(git log *) Bash(r
 Scope: $ARGUMENTS (empty: the whole repo)
 
 - Read `AGENTS.md` and the ADRs it refers to, else `docs/adr/`. Their rules are the standard.
-- Find dead code with `knip`, duplicate logic with `jscpd`, deprecated APIs with the linter and typecheck. Read the code for ADR violations, outdated patterns and abstractions that solve no pain point you can name.
+- Find dead code with `knip`, duplicate logic with `jscpd`, deprecated APIs with the linter and typecheck.
+- Read the code for ADR violations, outdated patterns and abstractions that solve no pain point you can name.
 - Tool hits are leads, not findings. Confirm each one in the code (dynamic imports, entry points, exports used elsewhere).
 - Each finding: file:line, the problem, the fix, impact high, medium or low.
 - First the plan as a table grouped by impact, without code. Wait for my choice.
