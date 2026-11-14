@@ -13,6 +13,8 @@
   label: cc-sonnet-high
 - id: "exec:evals/claude.sh --model claude-sonnet-5-5 --effort xhigh"
   label: cc-sonnet-xhigh
+- id: "exec:evals/claude.sh --model claude-fable-5-1 --effort medium"
+  label: cc-fable-medium
 - id: "exec:evals/claude.sh --model claude-fable-5-1 --effort high"
   label: cc-fable-high
 - id: "exec:evals/claude.sh --agent qa"
