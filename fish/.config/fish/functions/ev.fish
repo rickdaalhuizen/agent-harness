@@ -11,7 +11,12 @@ function ev --description 'Run promptfoo evals: ev [group] [provider], default c
     test $provider = all; or set -a args --filter-providers "^(cc-$provider|qa)\$"
     test -n "$group"; and set -a args --filter-pattern "^$group"
 
+    # claude -p writes --model and --effort back into ~/.claude/settings.json, so put it back afterwards
+    set -l snap (mktemp)
+    cp -L ~/.claude/settings.json $snap
     pushd ~/Code/Rick/agent-harness/claude-evals
     promptfoo eval $args
     popd
+    cp $snap ~/.claude/settings.json
+    rm -f $snap
 end
