@@ -72,9 +72,12 @@
   ],
   "availableModels": [
     "claude-haiku-5-5",
-    "claude-sonnet-5-5"
+    "claude-sonnet-5-5",
+    "claude-opus-4-6",
+    "claude-opus-4-7"
   ],
-  "disableClaudeAiConnectors": true,
+  "disableClaudeAiConnectors": false,
+  "cleanupPeriodDays": 60,
   "skillOverrides": {
     "artifact-capabilities": "user-invocable-only",
     "artifact-design": "user-invocable-only",
