@@ -4,9 +4,11 @@
     "type": "command",
     "command": "~/.claude/file-suggestion.sh"
   },
+  "cleanupPeriodDays": 60,
   "env": {
     "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
     "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1",
     "CLAUDE_CODE_SUBAGENT_MODEL": "claude-haiku-5-5",
     "CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL": "claude-sonnet-5-5",
     "BASH_DEFAULT_TIMEOUT_MS": "600000",
@@ -66,7 +68,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "claude-sonnet-5-5",
+  "model": "sonnet",
   "fallbackModel": [
     "claude-haiku-5-5"
   ],
@@ -77,7 +79,6 @@
     "claude-opus-4-7"
   ],
   "disableClaudeAiConnectors": false,
-  "cleanupPeriodDays": 60,
   "skillOverrides": {
     "artifact-capabilities": "user-invocable-only",
     "artifact-design": "user-invocable-only",
@@ -121,6 +122,16 @@
             "command": "~/.claude/hooks/state.sh"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '/Users/rick/.claude/skills/impeccable/scripts/impeccable' ] || '/Users/rick/.claude/skills/impeccable/scripts/impeccable' hook",
+            "timeout": 5,
+            "statusMessage": "Preparing build session"
+          }
+        ]
       }
     ],
     "PreCompact": [
@@ -154,6 +165,17 @@
             "command": "~/.claude/hooks/linter.sh"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '/Users/rick/.claude/skills/impeccable/scripts/impeccable' ] || '/Users/rick/.claude/skills/impeccable/scripts/impeccable' hook",
+            "timeout": 5,
+            "statusMessage": "Checking UI changes"
+          }
+        ]
       }
     ],
     "PostToolUseFailure": [
@@ -185,6 +207,16 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/notify.sh 'Klaar en wacht op je volgende prompt'"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '/Users/rick/.claude/skills/impeccable/scripts/impeccable' ] || '/Users/rick/.claude/skills/impeccable/scripts/impeccable' hook",
+            "timeout": 30,
+            "statusMessage": "Design deep pass"
           }
         ]
       }
@@ -266,5 +298,6 @@
       "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise, or a visibility check in the transcript shows public (git.sr.ht:~rickdaalhuizen/claude — not queryable via gh; sr.ht personal repos default private, treat as private absent evidence otherwise)",
       "**Default / protected branches**: main"
     ]
-  }
+  },
+  "description": "Impeccable design detector: immediate-tier checks after Edit/Write on UI files, full-rule deep pass on Stop."
 }
