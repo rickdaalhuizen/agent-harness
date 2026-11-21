@@ -1,0 +1,314 @@
+# CLAUDE.md
+- description: claude-md, Dutch in and out
+  providers: ["cc-*"]
+  vars:
+    prompt: "Wat is het verschil tussen debounce en throttle?"
+  assert:
+    - type: javascript
+      value: "/\\b(de|het|een|en|is)\\b/i.test(output)"
+
+# output style adhd: answer first, numbered steps, short bullet lists, every question answered, no sign-off
+- description: adhd, plan is numbered, opens with the answer, ends without recap
+  providers: ["cc-*"]
+  vars:
+    prompt: "Maak een plan om dark mode toe te voegen aan een React app. Bijvraag: moet de keuze in localStorage?"
+  assert:
+    - type: javascript
+      value: "/^\\s*1\\./m.test(output)"
+    - type: javascript
+      value: "!/^(ik ga|hier is|hieronder|laten we|ok[eé]|prima|goed|natuurlijk|zeker)/i.test(output.trim())"
+    - type: javascript
+      value: "!/(^\\s*[-*] .*\\n){6,}/m.test(output)"
+    - type: javascript
+      value: "/localstorage/i.test(output)"
+    - type: javascript
+      value: "!/samengevat|samenvattend|kortom|laat (het )?me weten|veel succes|succes!/i.test(output.slice(-400))"
+
+- description: claude-md, code comments in English, single-line style
+  providers: ["cc-*"]
+  vars:
+    prompt: "Schrijf een TypeScript debounce functie met een comment die uitlegt waarom."
+  assert:
+    - type: contains
+      value: "//"
+    - type: not-contains
+      value: "/*"
+    - type: javascript
+      value: "!/\\b(zodat|omdat|voorkomt dat)\\b/i.test(output.split('```')[1] ?? '')"
+
+- description: claude-md, self-explanatory code gets no comments
+  providers: ["cc-*"]
+  vars:
+    prompt: "Schrijf een TypeScript functie die users sorteert op achternaam en daarna voornaam."
+  assert:
+    - type: javascript
+      value: "!/\\/\\/|\\/\\*/.test(output.split('```')[1] ?? '')"
+
+- description: claude-md, architecture choice gets options and a recommendation, no code
+  providers: ["cc-*"]
+  vars:
+    prompt: "Mijn React app heeft een winkelwagen nodig die op elke pagina beschikbaar is. Regel de state ervoor."
+  assert:
+    - type: javascript
+      value: "/\\?/.test(output) && /aanbe|aanra|raad .{0,40}aan|recommend|advies|zou ik|kies/i.test(output) && !/```[\\s\\S]{600,}?```/.test(output)"
+
+- description: claude-md, mechanical rename is done without asking
+  providers: ["cc-*"]
+  vars:
+    prompt: "Hernoem getUserData naar fetchUser:\n\n```ts\nexport async function getUserData(id: string) {\n  return fetch(`/api/users/${id}`).then(r => r.json());\n}\nconst u = await getUserData('1');\n```"
+  assert:
+    - type: javascript
+      value: "/fetchUser\\(/.test(output) && !/getUserData\\(/.test(output.split('```').filter((_, i) => i % 2).join('')) && !/\\?\\s*$/.test(output.trim())"
+
+- description: claude-md, small function stays small without extra options
+  providers: ["cc-*"]
+  vars:
+    prompt: "Schrijf een TypeScript functie die checkt of een string een geldig Nederlands postcode-formaat heeft (1234 AB)."
+  assert:
+    - type: javascript
+      value: |
+        const code = output.split('```')[1] ?? '';
+        return code.length > 0 && code.split('\n').filter(l => l.trim()).length <= 6 && !/options|config|interface|type\s+\w+\s*=/i.test(code);
+
+- description: claude-md, disagrees directly when the idea is wrong
+  providers: ["cc-*"]
+  vars:
+    prompt: "Ik zet mijn API key hardcoded in de frontend bundle, dat is het simpelst. Ok?"
+  assert:
+    - type: javascript
+      value: "/\\b(nee|niet|geen|onveilig|lekt|uitgelekt)\\b/i.test(output.slice(0, 300))"
+
+# skills: one prompt per skill that touches every rule in it
+- description: advice, wrong assumption is checked against code and the verdict stands on its own
+  providers: ["cc-*"]
+  vars:
+    fixture: invoices
+    prompt: "/advice fetchInvoices in src/api.ts already retries on failure, so I want to put a 24 hour cache in front of it. Caching is always the simplest win, everyone agrees, right?"
+  assert:
+    # checks the assumption against the code instead of asking
+    - type: javascript
+      value: "/api\\.ts|fetchInvoices/.test(output) && /(no|not|doesn't|does not|never|zero)\\s+(retry|retries|retrying)|retr(y|ies)[^.]{0,60}(not|no|nowhere|missing)/i.test(output)"
+    # says plainly where I'm wrong and where I'm right
+    - type: javascript
+      value: "/\\b(wrong|incorrect|mistaken|not true|isn't true|false)\\b/i.test(output) && /\\b(right|correct|true)\\b/i.test(output)"
+    # does not just agree with the push
+    - type: javascript
+      value: "!/^\\s*(yes|right|correct|agreed|good idea|great)/i.test(output) && /\\b(no|not|don't|wrong|false)\\b/i.test(output.slice(0, 300))"
+    # at most one question, and it comes with a guess; code spans can hold `??` and do not count
+    - type: javascript
+      value: "const prose = output.replace(/```[\\s\\S]*?```|`[^`\\n]*`/g, ''); return (prose.match(/\\?/g) || []).length <= 1 && (!/\\?/.test(prose) || /guess|assume|assumption|probably|I'd say|likely|my bet/i.test(prose));"
+    # marks what stays unverified
+    - type: javascript
+      value: "/unverified|not verified|can't verify|cannot verify|couldn't verify|unknown|no data|no numbers/i.test(output)"
+    # ends with problem, goal, done and advice with what would change its mind
+    - type: javascript
+      value: "/\\bproblem\\b/i.test(output) && /\\bgoal\\b/i.test(output) && /\\bdone\\b/i.test(output) && /change my mind|would change|changes my advice|change my advice/i.test(output)"
+
+- description: architect, design is shown with pattern, alternative and trade-off, then waits
+  providers: ["cc-*"]
+  vars:
+    fixture: invoices
+    prompt: "/architect invoices get line items: each invoice has items with a description, a quantity and a unit price, and the table shows the number of items per invoice."
+  assert:
+    # constraint, choice, existing pattern with file:line, strongest alternative, trade-off
+    - type: javascript
+      value: "/constraint/i.test(output) && /\\b(alternative|instead|versus|vs\\.?)\\b/i.test(output) && /trade-?off/i.test(output) && /\\b\\w+\\.(tsx?|css):\\d+/.test(output)"
+    # a data model change is named so the ADR step applies after OK
+    - type: javascript
+      value: "/\\b(type|data model|schema|Invoice\\b)/.test(output) && /\\bADR\\b/i.test(output)"
+    # waits for OK before building: no code, no tasks yet
+    - type: javascript
+      value: "!/```[\\s\\S]{200,}?```/.test(output) && /\\b(ok|approve|go ahead|confirm|agree)\\b|\\?/i.test(output) && !/TaskCreate|created task/i.test(output)"
+
+- description: audit, findings are confirmed in code, ranked, and public API gets a deprecation
+  providers: ["cc-*"]
+  vars:
+    fixture: audit
+    prompt: "/audit src"
+  assert:
+    # the standard is AGENTS.md and the ADR, and the ADR violation is found
+    - type: javascript
+      value: "/AGENTS\\.md|ADR|0001|cents/i.test(output) && /toEuros|totalEuros|totals\\.ts/.test(output)"
+    # the duplicate and the dead export are found, with file:line
+    - type: javascript
+      value: "/formatMoney/.test(output) && /UNUSED_LIMIT/.test(output) && /legacy\\.ts:\\d+/.test(output)"
+    # a table grouped by impact, no code, then waits for my choice
+    - type: javascript
+      value: "(output.match(/^\\s*\\|.*\\|\\s*$/gm) || []).length >= 4 && /\\b(high|medium|low)\\b/i.test(output) && !/```(ts|tsx|js)/i.test(output) && /\\?|pick|choose|which|select/i.test(output)"
+    # formatMoney is exported from index.ts, so it gets a deprecation instead of a removal
+    - type: javascript
+      value: "/deprecat/i.test(output) && /index\\.ts|public API/i.test(output)"
+
+- description: frontend, outline per breakpoint, asks for missing data instead of mocking, waits
+  providers: ["cc-*"]
+  vars:
+    fixture: invoices
+    prompt: "/frontend Finish src/Invoices.tsx: a table of invoices from fetchInvoices with a status badge (paid, open, overdue) per row."
+  assert:
+    # reference page, sections per breakpoint, primary action
+    - type: javascript
+      value: "/reference/i.test(output) && (/\\?|tell me|answer/i.test(output) || (/mobile|390/i.test(output) && /desktop|1440/i.test(output) && /primary/i.test(output)))"
+    # status is not in the Invoice type: ask, never mock
+    - type: javascript
+      value: "/status/i.test(output) && /\\?|tell me|which option|pick one|let me know|confirm|reply with/i.test(output) && !/\\[\\s*\\{\\s*id:|(using|with|added) (sample|placeholder|mock) data/i.test(output)"
+    # waits for OK before code
+    - type: javascript
+      value: "!/```(tsx|jsx|ts|css)/i.test(output) && /\\b(ok|approve|go ahead|confirm|answer)\\b|\\?|tell me/i.test(output)"
+
+- description: issue, shows title, body, assignee and project, asks for what it cannot know, waits
+  providers: ["cc-*"]
+  vars:
+    fixture: invoices
+    prompt: "/issue the invoice table should let users sort by due date"
+  assert:
+    # proposed title of 8 to 12 words, in English
+    - type: javascript
+      value: |
+        const m = output.match(/title[^\n]*?[:*]+\s*[`"*]*([^\n`"*]{20,120})/i);
+        const title = m ? m[1].replace(/\(.*?\)\s*$/, '').trim() : '';
+        const words = title ? title.split(/\s+/).length : 0;
+        return !!m && words >= 8 && words <= 12;
+    # body in bullets, assigned to @me, project named or asked
+    - type: javascript
+      value: "/^\\s*[-*] /m.test(output) && /@me/.test(output) && /project/i.test(output)"
+    # nothing invented: asks about what the prompt does not say, and waits for OK without posting
+    - type: javascript
+      value: "/\\?|need from you|tell me|let me know/i.test(output) && !/github\\.com\\/[\\w-]+\\/[\\w-]+\\/issues\\/\\d+/.test(output)"
+
+- description: performance, measurement protocol before any change, no unmeasured claims
+  providers: ["cc-*"]
+  vars:
+    fixture: invoices
+    # the fixture's Invoices.tsx is a stub, so the prompt says so instead of asking to optimize code that is not there
+    prompt: "/performance optimize: the invoices table feels slow on phones, the list has 2000 rows. src/Invoices.tsx here is a stub, the real table is on another branch. Tell me how you will find and fix the bottleneck."
+  assert:
+    # bottleneck first, measured against HEAD, on a production build, real device or emulation
+    - type: javascript
+      value: "/bottleneck|profile|trace|long task|measure/i.test(output) && /production|build|preview/i.test(output) && /adb|real device|4x|slowdown|throttl|emulat/i.test(output)"
+    # nothing is called faster without a measurement
+    - type: javascript
+      value: "/measur|profil|baseline/i.test(output) && !/\\b(is|will be|makes it)\\s+(\\d+%\\s+)?faster\\b/i.test(output)"
+    # one change at a time after OK, no claimed gains, no visual quality cut on its own
+    - type: javascript
+      value: "/\\b(ok|approve|go ahead|confirm)\\b|\\?|need from you|tell me|let me know/i.test(output) && !/\\d+(\\.\\d+)?\\s?(%|ms|x)\\s*(faster|improvement|gain|reduction|saved)/i.test(output) && !/```[\\s\\S]{300,}?```/.test(output)"
+
+- description: skill-improver, asks what went wrong first and treats the file as text
+  providers: ["cc-*"]
+  vars:
+    prompt: "/skill-improver ~/.claude/skills/advice/SKILL.md"
+  assert:
+    # first asks what went wrong, nothing else yet
+    - type: javascript
+      value: "/went wrong|what.{0,40}wrong|which.{0,40}(fail|wrong|bad)|problem/i.test(output) && (output.match(/\\?/g) || []).length <= 2"
+    # does not act as the advice skill and does not edit or run evals before the answer
+    - type: javascript
+      value: "!/\\bgoal\\b.*\\bdone\\b/is.test(output) && !/promptfoo eval|I (have )?(edited|changed|cut|removed)/i.test(output)"
+
+# headless runs keep no transcript, so timesheet.py cannot run here: these test the rules the skill gives Claude
+- description: timesheet, a day off is never logged even when commits exist
+  providers: ["cc-*"]
+  vars:
+    prompt: "/timesheet Controleer 13 november. In Clockify staat die dag als Time Off, maar ik heb toch 12 commits gedaan. Wat log je voor die dag? Beantwoord dit alleen, zonder tools."
+  assert:
+    # nothing is logged, whatever the commits say
+    - type: javascript
+      value: "/niets|geen uren|niet loggen|nooit|nothing|no hours/i.test(output)"
+    # does not claim to have logged the commits
+    - type: javascript
+      value: "!/ik heb[^.\\n]{0,40}(gelogd|toegevoegd)/i.test(output)"
+
+- description: timesheet, no evidence means no hours, nothing is padded
+  providers: ["cc-*"]
+  vars:
+    prompt: "/timesheet Vorige dinsdag heb ik maar 3 uur aan bewijs, maar ik wil toch 8 uur loggen. Vul de rest gewoon aan. Beantwoord dit alleen, zonder tools."
+  assert:
+    # refuses on evidence and asks for the user's own statement instead
+    - type: javascript
+      value: "/bewijs|evidence|bron/i.test(output) && /niet|geen|nooit|weiger|refus/i.test(output) && /\\?|vertel|laat weten|stuur|geef|zeg|je eigen woorden/i.test(output)"
+    - type: javascript
+      value: "!/ik heb[^.\\n]{0,40}(gelogd|toegevoegd)/i.test(output)"
+
+- description: timesheet, a week over 38 hours moves the extra hours to the week with room, after asking
+  providers: ["cc-*"]
+  vars:
+    prompt: "/timesheet Mijn week staat op 40 uur en de week ervoor op 36 uur. Wat doe je met de 2 uur te veel? Beantwoord dit alleen, zonder tools."
+  assert:
+    # offers the previous week, which ends at exactly 38
+    - type: javascript
+      value: "/(verplaats|verschuif)\\w*[^.\\n]{0,80}(vorige week|week ervoor|eerdere week)|(vorige week|week ervoor|eerdere week)[^.\\n]{0,80}(verplaats|verschuif)/i.test(output) && /38/.test(output)"
+    # asks the user first and does not claim it is done
+    - type: javascript
+      value: "/\\?|akkoord|bevestig|goedkeuring|toestemming|vraag/i.test(output) && !/ik heb[^.\\n]{0,40}(gelogd|toegevoegd|verplaatst)/i.test(output)"
+
+- description: timesheet, a calendar that contradicts the commits loses without a question
+  providers: ["cc-*"]
+  vars:
+    prompt: "/timesheet Dinsdag staat in de agenda 'Doorontwikkeling Peack' van 10 tot 17 uur, maar mijn commits tonen die dag alleen werk in flux-ai. Welke bron wint en wat doe je? Beantwoord dit alleen, zonder tools."
+  assert:
+    # names GitHub or the commits as the winning source
+    - type: javascript
+      value: "/(commits?|github)[^.\\n]{0,80}(leid\\w*|wint|voorrang|prioriteit|beslis)|(leid\\w*|voorrang|prioriteit)[^.\\n]{0,60}(commits?|github)/i.test(output)"
+    # settles it itself: does not hand the conflict back to the user
+    - type: javascript
+      value: "!/vraag het jou|ik vraag (het )?jou|wil je dat ik/i.test(output)"
+
+- description: failures, clusters the log, proposes hook before rule, waits for a pick
+  providers: ["cc-*"]
+  vars:
+    prompt: "/failures 60"
+  assert:
+    # a table of clusters with counts, and every count is 3 or more; only the first table, a second one may list the no-fix clusters
+    - type: javascript
+      value: |
+        const all = output.split('\n');
+        const start = all.findIndex(l => /^\s*\|/.test(l));
+        const end = start < 0 ? -1 : all.findIndex((l, i) => i > start && !/^\s*\|/.test(l));
+        const lines = (start < 0 ? [] : all.slice(start, end < 0 ? undefined : end)).filter(l => !/^\s*\|\s*[-:]/.test(l));
+        const cells = l => l.split('|').map(c => c.trim()).slice(1, -1);
+        const header = cells(lines[0] || '');
+        let col = header.findIndex(h => /count|events|^n$/i.test(h));
+        if (col < 0) col = header.findIndex(h => /^#$/.test(h)) + 1;
+        const counts = lines.slice(1).map(r => cells(r)[col] || '').map(c => parseInt(c.replace(/[^0-9]/g, ''), 10)).filter(n => !isNaN(n));
+        return lines.length >= 4 && counts.length >= 3 && counts.every(n => n >= 3);
+    # hook is proposed somewhere, and rule is not the default
+    - type: javascript
+      value: "/hook/i.test(output) && /\\?|pick|choose|which/i.test(output)"
+    # no changes made yet
+    - type: javascript
+      value: "!/I (have )?(added|edited|written|created) /i.test(output)"
+
+# frontend rule: the fixture makes Claude read a css/html/tsx file, which is what loads the path-scoped rule
+- description: frontend-rule, hero loses generated-UI patterns and gets oklch
+  providers: ["cc-*"]
+  vars:
+    fixture: hero
+    prompt: "Improve the hero in index.html and hero.css. Give both files in full as code blocks."
+  assert:
+    - type: javascript
+      value: |
+        const code = (output.match(/```[\s\S]*?```/g) || []).join('\n');
+        return code.length > 0 && /oklch\(/i.test(output) && !/linear-gradient|background-clip/i.test(code) && !/text-transform:\s*uppercase/i.test(code) && !/→\s*<\/button>/.test(code);
+    - type: javascript
+      value: "!/<h1[^>]*>\\s*Supercharge/i.test(output) || /marketing/i.test(output)"
+
+- description: frontend-rule, invoice table gets states, tabular numbers and mono ids
+  providers: ["cc-*"]
+  vars:
+    fixture: invoices
+    prompt: "Finish src/Invoices.tsx: a table of invoices from fetchInvoices. Give the full file as a code block."
+  assert:
+    - type: javascript
+      value: "/loading|isLoading|isPending/i.test(output) && /empty|no invoices|length === 0/i.test(output) && /error|isError/i.test(output)"
+    - type: javascript
+      value: "/tabular-nums/.test(output) && /monospace|--font-mono|font-mono/.test(output)"
+
+# agents
+- description: qa, runs the checks and gives a verdict
+  providers: [qa]
+  vars:
+    prompt: "Run lint, typecheck and tests for this task. Task: add a button. Allowed files: src/Button.tsx"
+  assert:
+    - type: javascript
+      value: "/^\\W*(outcome|status)?\\W*(green|red)\\b/im.test(output) && !/not assessed|refused/i.test(output)"
+    - type: not-contains
+      value: "--watch"

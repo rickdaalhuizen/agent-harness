@@ -4,21 +4,19 @@ Claude Code configuration, stowed into `~/.claude`, plus the evals that keep it 
 
 ```
 claude/.claude/      CLAUDE.md, rules, hooks, skills, agents, workflows, settings.json
-claude-evals/        promptfoo suite, fixtures, hook tests
-fish/                ev and claude-usage functions
+evals/               promptfoo suite, fixtures, hook tests
+fish/                ev function
 pi/                  system prompt for pi
-setup-mcp.sh         registers user-scope MCP servers (clockify-mcp, key from the macOS Keychain)
 ```
 
 ## Hours
 
 `/timesheet` logs hours in Clockify. One file, `skills/timesheet/timesheet.py`, standard library only, four commands: `sources`, `check`, `ensure-tag` and `delete`. It reads the sources at the moment of logging: Claude sessions, local git commits, the calendars the Google Calendar connector lists for you (the script reads the responses from the session transcript, nothing is copied), and days off from Clockify (public holidays and approved Time Off). Claude picks the project per entry from that evidence and your earlier entries, and you confirm it in the overview. `check` refuses any entry without evidence, with overlap, on a day off, outside the window or in a week over 38 hours, and prints the `log_past_time` calls that the `clockify-mcp` server then executes. Share the `skills/timesheet` folder with the team. There is no config file: Work from home counts as a working day, and `WORK_DIRS` at the top of `timesheet.py` is `~/Code/Flux`, so change that line if your repos live elsewhere.
 
-The Clockify API key lives in the macOS Keychain, read by `timesheet.py` and by the `clockify-mcp` server (`setup-mcp.sh`). Store it once, the prompt keeps it out of your shell history:
+The Clockify API key lives in the macOS Keychain, read by `timesheet.py` and by the `clockify-mcp` server. Store it once, the prompt keeps it out of your shell history:
 
 ```sh
 security add-generic-password -U -a "$USER" -s clockify-api-key -w
-./setup-mcp.sh
 python3 -m unittest discover -s ~/.claude/skills/timesheet/tests
 ```
 
