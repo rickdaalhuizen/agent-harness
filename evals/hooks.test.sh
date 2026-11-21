@@ -1,8 +1,8 @@
 #!/bin/sh
 # Feeds JSON to every hook and asserts the exit code. No network, under 5 seconds.
-#   sh claude-evals/hooks/test.sh
-hooks=$(cd "$(dirname "$0")/../../claude/.claude/hooks" && pwd)
-fixture=$(cd "$(dirname "$0")/../evals/fixtures/invoices" && pwd)
+#   sh evals/hooks.test.sh
+hooks=$(cd "$(dirname "$0")/../claude/.claude/hooks" && pwd)
+fixture=$(cd "$(dirname "$0")/fixtures/invoices" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 pass=0
@@ -56,10 +56,6 @@ fi
 check 'state: outside git' state.sh 0 "$(jq -cn --arg d "$tmp" '{source: "compact", cwd: $d}')" _=1
 check 'state: in repo' state.sh 0 "$(jq -cn --arg d "$hooks" '{source: "compact", cwd: $d}')" _=1
 rg -q '^branch:' "$tmp/out" || { fail=$((fail + 1)); echo 'FAIL state: no branch line in output'; }
-
-# compact-instructions
-check 'compact: prints instructions' compact-instructions.sh 0 '{"trigger":"auto"}' _=1
-rg -q 'Keep verbatim' "$tmp/out" || { fail=$((fail + 1)); echo 'FAIL compact: no instructions'; }
 
 # log-failure
 check 'log: appends a line' log-failure.sh 0 '{"hook_event_name":"PostToolUseFailure","cwd":"/x","tool_name":"Bash","tool_input":{"command":"false"},"error":"Exit code 1"}' HOME="$tmp"

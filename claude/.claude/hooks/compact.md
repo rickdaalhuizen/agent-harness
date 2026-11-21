@@ -1,7 +1,3 @@
-#!/bin/sh
-# PreCompact. Stdout becomes instructions for the summary.
-# Summaries drop process rules and progress far more often than the spec, so those are listed first.
-cat <<'EOF'
 Keep verbatim, in this order:
 1. The task in the user's words, and what "done" means.
 2. Every rule or constraint the user gave in this session: how to work, what not to do, what to ask before doing.
@@ -10,4 +6,3 @@ Keep verbatim, in this order:
 5. Decisions made and the alternatives rejected, with the reason.
 6. Open questions for the user.
 Drop: tool output, file contents, exploration that reached a conclusion, pleasantries.
-EOF

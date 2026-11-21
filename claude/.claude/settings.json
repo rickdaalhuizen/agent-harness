@@ -68,13 +68,14 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "sonnet",
+  "model": "claude-sonnet-5-5",
   "fallbackModel": [
     "claude-haiku-5-5"
   ],
   "availableModels": [
     "claude-haiku-5-5",
     "claude-sonnet-5-5",
+    "claude-fable-5-2",
     "claude-opus-4-6",
     "claude-opus-4-7"
   ],
@@ -140,7 +141,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/compact-instructions.sh"
+            "command": "cat ~/.claude/hooks/compact.md"
           }
         ]
       }
@@ -286,6 +287,12 @@
   "modelSettings": {
     "claude-sonnet-5-5": {
       "effortLevel": "medium"
+    },
+    "claude-opus-4-7": {
+      "effortLevel": "medium"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "xhigh"
     }
   },
   "promptSuggestionEnabled": false,
