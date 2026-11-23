@@ -6,7 +6,7 @@ Defaults. A project that pins a version or tool (`engines`, `.nvmrc`, lockfile, 
 - The Bash tool runs zsh, not fish. Write bash/POSIX. Fish only for snippets meant for my own terminal.
 - Quote strings that start with `=` (`echo '==='`), zsh treats them as a path otherwise.
 - One command per call, no `&&` or `;`. Use `git -C <dir>` or `pnpm -C <dir>`.
-- Check a tool with one `command -v <tool>` per call. Exit 1 without output means "not found".
+- Check a tool with one `command -v <tool>` per call.
 
 ## Output
 - `pnpm -s` for scripts, `pnpm install --reporter=silent`.

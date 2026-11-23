@@ -6,10 +6,8 @@ paths:
 
 # Three.js / R3F on WebGPURenderer + TSL
 
-Three.js owns the GPU, React owns the tree, per-frame numbers are math on refs or TSL on the GPU.
-
 ## Renderer and shaders
-- Always `WebGPURenderer` and TSL. Import from `three/webgpu` and `three/tsl`, never from `three` alone. Canvas: `gl={async (props) => { const r = new WebGPURenderer(props); await r.init(); return r }}`, plus `extend(THREE)` with `three/webgpu` so JSX resolves to node materials.
+- Use `WebGPURenderer` and TSL. Import from `three/webgpu` and `three/tsl`, never from `three` alone. Canvas: `gl={async (props) => { const r = new WebGPURenderer(props); await r.init(); return r }}`, plus `extend(THREE)` with `three/webgpu` so JSX resolves to node materials.
 - Shaders are TSL node graphs on node materials (`MeshStandardNodeMaterial` etc.): `colorNode`, `positionNode`, `normalNode`, `fragmentNode`. No GLSL, `ShaderMaterial`, `RawShaderMaterial` or `onBeforeCompile`, they don't run on this renderer.
 - Build the node graph once. Per-frame values are `uniform()` nodes whose `.value` you set in `useFrame`. Reassigning a `*Node` or setting `material.needsUpdate` recompiles. Time comes from the TSL `time` node, not a JS uniform.
 - Drei components built on GLSL `ShaderMaterial` or `onBeforeCompile` (`shaderMaterial`, `MeshTransmissionMaterial`, `MeshReflectorMaterial`, ...) render nothing here. Check a Drei component's source for GLSL before using it.
@@ -21,7 +19,7 @@ Three.js owns the GPU, React owns the tree, per-frame numbers are math on refs o
 - Renderer, pipelines, shadows, color management, frustum culling: Three.js. No raw WebGPU calls next to it.
 - Loading: Drei `useGLTF`, `useKTX2`, `useTexture`. A new GLB becomes a typed component via `pnpm dlx gltfjsx <file>.glb --types`.
 - Controls, raycast acceleration: Drei `CameraControls`/`OrbitControls`, `Bvh`.
-- Math types: Three's `Vector3`, `Quaternion`, `Matrix4`, `MathUtils`, `Ray`, `Plane`, `Box3` on the CPU, TSL math nodes on the GPU. No second math library.
+- Math types, imported from `three/webgpu`: Three's `Vector3`, `Quaternion`, `Matrix4`, `MathUtils`, `Ray`, `Plane`, `Box3` on the CPU, TSL math nodes on the GPU. No second math library.
 
 ## Math on refs, not components
 - Anything that changes per frame: mutate refs or `uniform().value` inside `useFrame((state, delta) => ...)`. Never React state, props or a re-rendering store subscription. Read stores with `useStore.getState()` inside `useFrame`.

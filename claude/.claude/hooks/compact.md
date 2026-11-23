@@ -1,4 +1,4 @@
-Keep verbatim, in this order:
+Keep, in this order. Items 1 and 2 verbatim:
 1. The task in the user's words, and what "done" means.
 2. Every rule or constraint the user gave in this session: how to work, what not to do, what to ask before doing.
 3. Files changed so far, one line each with what changed. Files still to change.

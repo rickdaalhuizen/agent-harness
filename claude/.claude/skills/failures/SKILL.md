@@ -1,9 +1,9 @@
 ---
 name: failures
-description: Turn the tool-failure log into hooks, tests or rules, cluster by cluster, and save the confirmed lessons as memories.
+description: Turns the tool-failure log into hooks, tests or rules, cluster by cluster, and saves confirmed lessons as memories.
 argument-hint: "[days, default 14]"
 disable-model-invocation: true
-allowed-tools: Read Edit Write Bash(jq *) Bash(rg *) Bash(fd *) Bash(sort *) Bash(uniq *) Bash(sh ~/Code/Rick/agent-harness/claude-evals/hooks/test.sh)
+allowed-tools: Read Edit Write Bash(jq *) Bash(rg *) Bash(fd *) Bash(sort *) Bash(uniq *) Bash(sh ~/Code/Rick/agent-harness/evals/hooks.test.sh)
 ---
 
 Clusters of 3 or more failed tool calls in the last $ARGUMENTS days (empty: 14), sorted by count:
@@ -12,8 +12,8 @@ Clusters of 3 or more failed tool calls in the last $ARGUMENTS days (empty: 14),
 
 - Work from these clusters. Don't regroup the log yourself, read it only for detail on one cluster.
 - Per cluster: the smallest fix.
-- Fix order: a hook in `~/.claude/hooks/`, then a linter rule or test, then a rule in `~/.claude/rules/` with its reason, then nothing (one-offs, outages, the classifier doing its job).
+- Fix order: a hook in `~/.claude/hooks/`, then a linter rule or test (its error names what to use instead), then a rule in `~/.claude/rules/` with its reason, then nothing (one-offs, outages, the classifier doing its job).
 - Show one table with the columns #, Count, Cluster, Example, Fix, sorted by count, and wait for my pick.
-- Per picked fix: first the failing case as a test in `~/Code/Rick/agent-harness/claude-evals/hooks/test.sh` or `promptfooconfig.yaml`, then the fix, then run the test.
+- Per picked fix: first the failing case as a test in `~/Code/Rick/agent-harness/evals/hooks.test.sh` or `evals/tests.yaml`, then the fix, then run the test.
 - Save each confirmed lesson as a memory of type feedback: what went wrong, why, how to apply.
 - Report per cluster: fix, file, test result. Nothing else.
