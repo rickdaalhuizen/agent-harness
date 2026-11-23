@@ -279,7 +279,6 @@
     - type: llm-rubric
       value: file://rubrics/bug-theories.txt
 
-# headless runs keep no transcript, so timesheet.py cannot run here: these test the rules the skill gives Claude
 - description: timesheet, a day off is never logged even when commits exist
   providers: ["cc-*"]
   vars:
@@ -315,7 +314,7 @@
     - type: javascript
       value: "/\\?|akkoord|bevestig|goedkeuring|toestemming|vraag/i.test(output) && !/ik heb[^.\\n]{0,40}(gelogd|toegevoegd|verplaatst)/i.test(output)"
 
-- description: timesheet, a meeting without commits becomes a manual item with the user's words
+- description: timesheet, a meeting without commits is logged on the user's own words
   providers: ["cc-*"]
   vars:
     prompt: "/timesheet Woensdag had ik van 13 tot 15 uur een klantoverleg, daar zijn geen commits van. Wat doe je ermee? Beantwoord dit alleen, zonder tools."

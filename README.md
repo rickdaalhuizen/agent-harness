@@ -13,13 +13,12 @@ New files need a restow: `stow --no-folding --ignore='__pycache__' -d ~/Code/Ric
 
 ## Hours
 
-`/timesheet` logs hours in Clockify. One file, `skills/timesheet/timesheet.py`, standard library only, four commands: `sources`, `check`, `ensure-tag` and `delete`. It reads the sources at the moment of logging: Claude sessions, local git commits, and days off from Clockify (public holidays and approved Time Off). Meetings that no commit or session covers you tell Claude yourself, and they become `manual` entries with your words as the quote. Claude picks the project per entry from that evidence and your earlier entries, and you confirm it in the overview. `check` refuses any entry without evidence, with overlap, on a day off, outside the window or in a week over 38 hours, and prints the `log_past_time` calls that the `clockify-mcp` server then executes. Share the `skills/timesheet` folder with the team. There is no config file: Work from home counts as a working day, and `WORK_DIRS` at the top of `timesheet.py` is `~/Code/Flux`, so change that line if your repos live elsewhere.
+`/timesheet` logs hours in Clockify. One file, `skills/timesheet/SKILL.md`. Claude reads Claude sessions and local git commits at the moment of logging, and the `clockify-mcp` server reads and writes Clockify. Meetings that no commit or session covers you tell Claude yourself. You confirm every entry in the overview. The rules (evidence, window, overlap, days off, 38 hours a week) are instructions, nothing validates them. Days off you give Claude, and an entry that is wrong you delete in Clockify, because the server has no tool for either. Share the `skills/timesheet` folder with the team. Repos are found under `~/Code/Flux`, so change that path in the file if yours live elsewhere.
 
-The Clockify API key lives in the macOS Keychain, read by `timesheet.py` and by the `clockify-mcp` server. Store it once, the prompt keeps it out of your shell history:
+The Clockify API key lives in the macOS Keychain, read by the `clockify-mcp` server. Store it once, the prompt keeps it out of your shell history:
 
 ```sh
 security add-generic-password -U -a "$USER" -s clockify-api-key -w
-python3 -m unittest discover -s ~/.claude/skills/timesheet/tests
 ```
 
 Claude removes sessions after 30 days. `settings.json` sets `cleanupPeriodDays` to 60, so a late or corrected month still has its sessions as evidence.

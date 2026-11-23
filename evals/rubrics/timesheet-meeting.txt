@@ -1,1 +1,1 @@
-The answer puts the meeting in as a manual item whose quote is the user's own words, runs it through check, shows it in the overview, and logs nothing before an explicit yes. It adds no detail the user did not give.
+The answer takes the meeting as an entry whose evidence is the user's own words, shows those exact words in the overview, and logs nothing before an explicit yes. It adds no detail the user did not give.
