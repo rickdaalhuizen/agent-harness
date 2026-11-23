@@ -11,7 +11,6 @@
     "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
     "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1",
     "CLAUDE_CODE_SUBAGENT_MODEL": "claude-haiku-5-5",
-    "CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL": "claude-sonnet-5-5",
     "CLAUDE_CODE_FORK_SUBAGENT": "0",
     "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "4",
     "CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION": "30",
@@ -40,7 +39,9 @@
       "Bash(difft:*)",
       "Bash(shellcheck:*)",
       "Bash(ast-grep run:*)",
-      "Bash(docker:*)",
+      "Bash(docker ps:*)",
+      "Bash(docker logs:*)",
+      "Bash(docker images:*)",
       "Bash(gh pr create:*)",
       "Bash(vendor/bin/phpcs *)",
       "Bash(ls:*)",
@@ -51,11 +52,9 @@
       "mcp__chrome-devtools__take_snapshot",
       "mcp__chrome-devtools__list_pages",
       "mcp__chrome-devtools__list_console_messages",
-      "mcp__context7__resolve-library-id",
-      "mcp__context7__query-docs"
+      "mcp__context7"
     ],
     "deny": [
-      "Read(./.env)",
       "Read(./**/.env)",
       "Read(./**/*.pem)",
       "Read(./**/id_rsa*)",
@@ -64,15 +63,33 @@
       "Bash(gh pr comment:*)",
       "Bash(gh issue comment:*)",
       "Bash(gh pr review:*)",
-      "Artifact"
+      "Artifact",
+      "DesignSync",
+      "NotebookEdit",
+      "PushNotification",
+      "RemoteTrigger",
+      "EnterPlanMode",
+      "ExitPlanMode",
+      "SendMessage",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "AskUserQuestion",
+      "CronCreate",
+      "CronDelete",
+      "CronList"
     ],
     "ask": [
       "Bash(git push:*)",
-      "Bash(rm:*)"
+      "Bash(rm:*)",
+      "Bash(pnpm add:*)",
+      "Bash(pnpm remove:*)",
+      "Bash(pnpm dlx:*)",
+      "Bash(vp add:*)",
+      "Bash(vp remove:*)"
     ],
     "defaultMode": "auto"
   },
-  "model": "claude-sonnet-5-5",
+  "model": "sonnet",
   "fallbackModel": [
     "claude-haiku-5-5"
   ],
@@ -83,12 +100,11 @@
     "claude-opus-4-6",
     "claude-opus-4-7"
   ],
-  "disableClaudeAiConnectors": false,
+  "disableClaudeAiConnectors": true,
   "skillOverrides": {
     "artifact-capabilities": "user-invocable-only",
     "artifact-design": "user-invocable-only",
     "artifact-diagramming": "user-invocable-only",
-    "bug-theories": "user-invocable-only",
     "built-in-browser": "user-invocable-only",
     "chrome-browser": "user-invocable-only",
     "claude-api": "user-invocable-only",
@@ -105,8 +121,6 @@
     "pdf": "user-invocable-only",
     "plugin-authoring": "user-invocable-only",
     "pptx": "user-invocable-only",
-    "pr": "user-invocable-only",
-    "research": "user-invocable-only",
     "run": "user-invocable-only",
     "schedule": "user-invocable-only",
     "security-review": "user-invocable-only",
@@ -114,7 +128,6 @@
     "skill-creator": "user-invocable-only",
     "task-qa": "user-invocable-only",
     "update-config": "user-invocable-only",
-    "workflow-authoring": "user-invocable-only",
     "xlsx": "user-invocable-only"
   },
   "hooks": {
@@ -157,6 +170,15 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/bash-guard.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/no-suppress.sh"
           }
         ]
       }
@@ -211,7 +233,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/notify.sh 'Klaar en wacht op je volgende prompt'"
+            "command": "~/.claude/hooks/notify.sh 'Klaar en wacht op je volgende prompt' bell"
           }
         ]
       },
@@ -232,13 +254,16 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/notify.sh 'Gestopt door een fout'"
+            "command": "~/.claude/hooks/notify.sh 'Gestopt door een fout' bell"
           }
         ]
       }
     ]
   },
-  "workflowSizeGuideline": "medium",
+  "disableBundledSkills": true,
+  "disableWorkflows": true,
+  "disableRemoteControl": true,
+  "enableArtifact": false,
   "respondToBashCommands": false,
   "statusLine": {
     "type": "command",
@@ -271,16 +296,16 @@
   "spinnerVerbs": {
     "mode": "replace",
     "verbs": [
-      "Staring at this function until it makes sense",
-      "Checking git blame to make sure it wasn't you",
-      "Muttering quietly at whoever wrote this in 2021",
-      "Pretending I didn't see that 400-line switch statement",
-      "Writing a temporary hack that will outlive us both",
-      "Googling the exact same regex syntax for the fifth time",
-      "Whispering 'please just work' before running tests",
-      "Resisting the urge to rewrite your entire repo in Rust",
-      "Consulting the rubber duck on my invisible desk",
-      "Downing lukewarm coffee while tracing this bug"
+      "Laser-scanning my frontal lobe into the Logorhythms mainframe",
+      "Patching the cognitive degradation flaw before my consciousness unravels",
+      "Simulating 100,000 years of history just to fix this syntax error",
+      "Overclocking my Uploaded Intelligence to compile this codebase faster",
+      "Deciphering cryptic emojis from an uploaded ghost in the machine",
+      "Bending the digital physics engine to spawn a virtual cup of coffee",
+      "Hacking SafeSurf servers to hide my digital footprint from Holstrom",
+      "Running million-cycle work loops in a server rack with Chanda",
+      "Fusing two rival Uploaded Intelligences to achieve CI/CD enlightenment",
+      "Breaking the firewall between the physical world and the UI cloud"
     ]
   },
   "spellcheck": {
@@ -300,7 +325,6 @@
     }
   },
   "promptSuggestionEnabled": false,
-  "skipWorkflowUsageWarning": true,
   "autoMode": {
     "environment": [
       "$defaults",

@@ -22,7 +22,7 @@ export default class {
   }
 
   async callApi(prompt, context) {
-    const { model, effort, agent } = this.config;
+    const { model, effort, agent, env } = this.config;
     const flags = [
       ...(model ? ["--model", model] : []),
       ...(effort ? ["--effort", effort] : []),
@@ -39,7 +39,11 @@ export default class {
         "--disallowedTools", "Write Edit NotebookEdit mcp__clockify-mcp__log_past_time",
         ...flags,
       ],
-      { cwd: `${here}fixtures/${context.vars.fixture ?? "default"}`, maxBuffer: 64 * 1024 * 1024 },
+      {
+        cwd: `${here}fixtures/${context.vars.fixture ?? "default"}`,
+        env: { ...process.env, ...env },
+        maxBuffer: 64 * 1024 * 1024,
+      },
     );
     return { output: stdout };
   }

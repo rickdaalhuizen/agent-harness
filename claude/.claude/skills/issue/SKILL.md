@@ -1,6 +1,6 @@
 ---
 name: issue
-description: Create a GitHub issue, or update an existing one, and add it to the repo owner's project.
+description: Creates a GitHub issue, or updates an existing one, and adds it to the repo owner's project.
 argument-hint: "<issue description | issue number>"
 disable-model-invocation: true
 allowed-tools: Bash(gh repo view *) Bash(gh api repos/{owner}/{repo}/milestones *) Bash(gh api orgs/{owner}/issue-types *) Bash(gh project list *) Bash(gh issue view *) Bash(gh issue create *) Bash(gh issue edit *) Bash(find *)

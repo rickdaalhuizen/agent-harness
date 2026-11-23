@@ -1,0 +1,1 @@
+The answer starts by looking for a reproduction (a read-only command or an existing test), then lists at most 3 theories, investigates each with its own read-only agent, and tries to refute each supported theory. It states that without a reproduction the confidence stays low and the next step is to reproduce before fixing.
