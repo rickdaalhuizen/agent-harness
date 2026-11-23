@@ -69,7 +69,7 @@ const reviews = await pipeline(
   lens =>
     agent(
       `Review \`git diff ${base}...HEAD\` in the current checkout. Only report issues in the changed lines. ${lens.prompt} A finding is blocking only with a concrete scenario: the input or state that leads to the wrong result. Without one, report it as non-blocking. Return an empty list if you find nothing real.`,
-      { label: `review:${lens.key}`, phase: 'Review', schema: FINDINGS_SCHEMA },
+      { label: `review:${lens.key}`, phase: 'Review', schema: FINDINGS_SCHEMA, effort: 'high' },
     ),
   review =>
     review &&
@@ -110,7 +110,7 @@ const pr = await agent(
 6. Run \`gh pr create --base ${base} --title "..." --body-file - <<'EOF'\` with the body in the heredoc. The quoted 'EOF' keeps the shell from running backticks in the body.
 
 Return only the PR URL.`,
-  { label: 'create-pr', phase: 'PR' },
+  { label: 'create-pr', phase: 'PR', effort: 'low' },
 )
 
 return { pr, blocking: [], other: confirmed }

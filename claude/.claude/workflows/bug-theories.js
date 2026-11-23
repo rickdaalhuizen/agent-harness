@@ -50,7 +50,7 @@ let theories = given
 if (!theories || theories.length === 0) {
   const out = await agent(
     `Symptom: ${symptom}\n\nList up to ${MAX_THEORIES} distinct, testable root-cause theories for this bug. Look at the code first. ${rules}`,
-    { label: 'theorize', phase: 'Theorize', schema: THEORIES_SCHEMA },
+    { label: 'theorize', phase: 'Theorize', schema: THEORIES_SCHEMA, effort: 'medium' },
   )
   theories = (out?.theories ?? []).slice(0, MAX_THEORIES)
 }
@@ -61,7 +61,7 @@ const results = await pipeline(
   theory =>
     agent(
       `Symptom: ${symptom}\nTheory: ${theory}\n\nFind evidence for or against this theory in the code. Set supported=true only with concrete file:line evidence. If an existing test or a read-only command can show the symptom under this theory, run it and put the command and its output in reproduction. ${rules}`,
-      { label: `investigate:${theory.slice(0, 40)}`, phase: 'Investigate', schema: EVIDENCE_SCHEMA },
+      { label: `investigate:${theory.slice(0, 40)}`, phase: 'Investigate', schema: EVIDENCE_SCHEMA, effort: 'high' },
     ),
   (found, theory) => {
     if (!found) return { theory, survived: false, evidence: '', why: 'investigator did not return' }
@@ -94,7 +94,7 @@ if (survivors.length === 1) {
 phase('Verdict')
 const verdict = await agent(
   `Symptom: ${symptom}\n\nSurviving theories with evidence:\n${survivors.map((s, i) => `${i + 1}. ${s.theory}\n   Evidence: ${s.evidence}\n   Reproduction: ${s.reproduction || 'none'}\n   Fix: ${s.fix}`).join('\n')}\n\nPick the most likely root cause and its smallest fix. A theory with a reproduction outweighs one with only code reading. If several apply, say so in cause. ${rules}`,
-  { label: 'verdict', phase: 'Verdict', schema: RANK_SCHEMA },
+  { label: 'verdict', phase: 'Verdict', schema: RANK_SCHEMA, effort: 'medium' },
 )
 
 return { ...verdict, survivors: survivors.map(s => s.theory) }

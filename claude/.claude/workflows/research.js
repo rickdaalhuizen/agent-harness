@@ -55,7 +55,7 @@ const rules = 'Read-only: do not edit files. Use context7 for library docs, web 
 phase('Plan')
 const plan = await agent(
   `Question: ${question}\nContext: ${context}\n\nSplit this into at most ${MAX_SUBQUESTIONS} independent sub-questions that together answer it. Skim our codebase first so the sub-questions fit what exists. ${rules}`,
-  { label: 'plan', phase: 'Plan', schema: PLAN_SCHEMA },
+  { label: 'plan', phase: 'Plan', schema: PLAN_SCHEMA, effort: 'medium' },
 )
 const subs = (plan?.subquestions ?? []).slice(0, MAX_SUBQUESTIONS)
 if (subs.length === 0) return { doc: null, reason: 'no sub-questions' }
@@ -65,7 +65,7 @@ const findings = await parallel(
   subs.map(sub => () =>
     agent(
       `Overall question: ${question}\nSub-question: ${sub.q}\nLook in: ${sub.sources}\n\nAnswer with concrete claims, each with a source (URL, doc section or file:line). Never state a claim you cannot source. List what you could not find as unknowns. ${rules}`,
-      { label: `research:${sub.q.slice(0, 40)}`, phase: 'Research', schema: CLAIMS_SCHEMA },
+      { label: `research:${sub.q.slice(0, 40)}`, phase: 'Research', schema: CLAIMS_SCHEMA, effort: 'medium' },
     ).then(found => ({ q: sub.q, claims: found?.claims ?? [], unknowns: found?.unknowns ?? ['no result'] })),
   ),
 )
@@ -73,7 +73,7 @@ const findings = await parallel(
 phase('Write')
 const doc = await agent(
   `Write a decision document for this question: ${question}\nContext: ${context}\n\nFindings:\n${JSON.stringify(findings, null, 1)}\n\nStructure: Question, Options (with what each costs us), Recommendation (one option, why), Risks, Unverified (the unknowns, so nothing is silently assumed), Open questions for the author (only things the sources cannot answer, sharp and specific). Cite sources inline. No intro, no filler, no summary at the end. Write in the language of the question. Return only the markdown.`,
-  { label: 'write', phase: 'Write' },
+  { label: 'write', phase: 'Write', effort: 'high' },
 )
 if (!doc) return { doc: null, reason: 'writer did not return' }
 
@@ -83,6 +83,7 @@ const audit = await agent(
   {
     label: 'cite-check',
     phase: 'Write',
+    effort: 'medium',
     schema: {
       type: 'object',
       properties: { unbacked: { type: 'array', items: { type: 'object', properties: { statement: { type: 'string' }, reason: { type: 'string' } }, required: ['statement', 'reason'] } } },

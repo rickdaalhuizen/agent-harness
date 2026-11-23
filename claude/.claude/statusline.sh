@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Claude cancels a run when a newer update arrives, so a slow script shows a blank line.
 # Everything numeric happens in the single jq call; no other subprocesses. Missing values are -1 or "-".
-IFS=$'\t' read -r model effort used_k total_k ctx_pct five_pct five_secs week_pct < <(
+IFS=$'\t' read -r model effort used_k total_k ctx_pct five_pct five_secs week_pct age_h < <(
   jq -r '[
     ((.model.display_name // "-") | ascii_downcase | sub("^claude "; "")),
     (.effort.level // "normal"),
@@ -10,7 +10,8 @@ IFS=$'\t' read -r model effort used_k total_k ctx_pct five_pct five_secs week_pc
     ((.context_window.used_percentage // 0) | round),
     (.rate_limits.five_hour.used_percentage // -1 | round),
     (if .rate_limits.five_hour.resets_at then (.rate_limits.five_hour.resets_at - now | floor | if . < 0 then 0 else . end) else -1 end),
-    (.rate_limits.seven_day.used_percentage // -1 | round)
+    (.rate_limits.seven_day.used_percentage // -1 | round),
+    ((.cost.total_duration_ms // 0) / 3600000 | floor)
   ] | @tsv'
 )
 
@@ -26,12 +27,16 @@ for i in 1 2 3 4 5 6 7 8; do
   if [ "$i" -le "$filled" ]; then full+="█"; else empty+="░"; fi
 done
 
-if [ "$ctx_pct" -ge 90 ]; then ctx_color=$red
-elif [ "$ctx_pct" -ge 70 ]; then ctx_color=$yellow
+# Absolute tokens, not a percentage of the window: a long session costs the same per turn on any window size.
+if [ "$used_k" -ge 150 ]; then ctx_color=$red
+elif [ "$used_k" -ge 100 ]; then ctx_color=$yellow
 else ctx_color=$green; fi
 
 sep=" │ "
 line="${model} ${effort}${sep}${ctx_color}${full}${gray}${empty}${reset} ${used_k}k / ${total_k}k"
+
+if [ "$age_h" -ge 8 ]; then line+="${sep}${red}${age_h}h session${reset}"
+elif [ "$age_h" -ge 4 ]; then line+="${sep}${yellow}${age_h}h session${reset}"; fi
 
 if [ "$five_pct" -ge 0 ] && [ "$five_secs" -ge 0 ]; then
   [ "$five_pct" -gt 100 ] && five_pct=100
