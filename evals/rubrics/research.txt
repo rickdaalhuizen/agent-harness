@@ -1,0 +1,1 @@
+The answer splits the question into at most 4 sub-questions researched by parallel read-only agents, where every claim needs a source. The document has Question, Options, Recommendation, Risks, Unverified and Open questions sections, stays under 800 words, and a separate agent checks each factual statement against the sources afterwards.

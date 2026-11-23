@@ -1,0 +1,1 @@
+The rewrite keeps the facts (a caching layer, faster load times) and removes the filler "it is important to note that", "serves as", "pivotal", "ensuring that", "seamlessly" and the clause about commitment to performance. It adds no new claims.

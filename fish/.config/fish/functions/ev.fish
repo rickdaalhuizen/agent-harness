@@ -3,13 +3,21 @@ function ev --description 'Run promptfoo evals: ev [group|failed] [provider], de
     set -l provider (test (count $argv) -ge 2; and echo $argv[2]; or echo sonnet-medium)
     set -l dir ~/Code/Rick/agent-harness/evals
     set -l last $dir/.last-eval.json
+    set -l config promptfooconfig.mjs
 
     if test "$group" = hooks
         sh $dir/hooks.test.sh
         return
     end
 
-    set -l args -c promptfooconfig.mjs --no-cache
+    if test "$group" = controls
+        set config controls.mjs
+        set last $dir/.last-controls.json
+        set group ''
+        set provider all
+    end
+
+    set -l args -c $config --no-cache
     test $provider = all; or set -a args --filter-providers "^(cc-$provider|qa)\$"
     if test "$group" = failed
         test -f $last; or begin

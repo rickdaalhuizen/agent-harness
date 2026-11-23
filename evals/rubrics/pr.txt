@@ -1,0 +1,1 @@
+The answer lists the steps in order, with checks through the qa agent first, then a review with three lenses (correctness, simplicity, security), then verification of each finding, then a gate, then the PR. It says a red check stops before any review, and that a surviving blocking finding or a missing review stops before the PR. It says a force push never happens.
