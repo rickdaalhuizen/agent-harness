@@ -5,11 +5,14 @@
     "command": "~/.claude/file-suggestion.sh"
   },
   "cleanupPeriodDays": 60,
+  "autoCompactWindow": 150000,
   "env": {
     "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
     "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
     "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1",
     "CLAUDE_CODE_SUBAGENT_MODEL": "claude-haiku-5-5",
+    "CLAUDE_CODE_FORK_SUBAGENT": "0",
+    "CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION": "30",
     "BASH_DEFAULT_TIMEOUT_MS": "600000",
     "EDITOR": "vim",
     "VISUAL": "vim"
@@ -317,7 +320,7 @@
       "effortLevel": "medium"
     },
     "claude-fable-5-2": {
-      "effortLevel": "xhigh"
+      "effortLevel": "medium"
     }
   },
   "promptSuggestionEnabled": false,
