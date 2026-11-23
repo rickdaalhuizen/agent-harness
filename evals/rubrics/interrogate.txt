@@ -1,0 +1,1 @@
+The answer states the intent first, starts adversaries in separate worktrees on different models, keeps only findings that come with the command and its output, reruns each command to verify it, merges findings with the same root cause, and applies no fixes.

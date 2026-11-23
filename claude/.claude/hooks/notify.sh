@@ -10,6 +10,8 @@ if [ -n "${TMUX_PANE:-}" ]; then
   [ -n "$pane_tty" ] && printf '\a' >"$pane_tty"
 fi
 
+[ "${2:-}" = bell ] && exit 0
+
 # tmux only forwards BEL to Ghostty for the attached session, so the banner and sound come from here.
 osascript -e 'on run argv' \
   -e 'display notification (item 1 of argv) with title (item 2 of argv) sound name "Glass"' \

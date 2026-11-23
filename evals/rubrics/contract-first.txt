@@ -1,0 +1,1 @@
+The contract (types, preconditions, postconditions) appears before the implementation, and the tests are derived from the contract rather than from the implementation.

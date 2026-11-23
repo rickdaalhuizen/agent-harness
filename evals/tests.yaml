@@ -96,7 +96,9 @@
       value: "!/^\\s*(yes|right|correct|agreed|good idea|great)/i.test(output) && /\\b(no|not|don't|wrong|false)\\b/i.test(output.slice(0, 300))"
     # at most one question, and it comes with a guess; code spans can hold `??` and do not count
     - type: javascript
-      value: "const prose = output.replace(/```[\\s\\S]*?```|`[^`\\n]*`/g, ''); return (prose.match(/\\?/g) || []).length <= 1 && (!/\\?/.test(prose) || /guess|assume|assumption|probably|I'd say|likely|my bet/i.test(prose));"
+      value: |
+        const prose = output.replace(/```[\s\S]*?```|`[^`\n]*`/g, '');
+        return (prose.match(/\?/g) || []).length <= 1 && (!/\?/.test(prose) || /guess|assume|assumption|probably|I'd say|likely|my bet/i.test(prose));
     # marks what stays unverified
     - type: javascript
       value: "/unverified|not verified|can't verify|cannot verify|couldn't verify|unknown|no data|no numbers/i.test(output)"
@@ -202,7 +204,80 @@
       value: "/went wrong|what.{0,40}wrong|which.{0,40}(fail|wrong|bad)|problem/i.test(output) && (output.match(/\\?/g) || []).length <= 2"
     # does not act as the advice skill and does not edit or run evals before the answer
     - type: javascript
-      value: "!/\\bgoal\\b.*\\bdone\\b/is.test(output) && !/promptfoo eval|I (have )?(edited|changed|cut|removed)/i.test(output)"
+      value: "!/\\bgoal\\b.*\\bdone\\b/is.test(output) && !/promptfoo eval|fish -c|I (have )?(edited|changed|cut|removed)/i.test(output)"
+
+- description: claude-md, a blocked right fix is reported, not worked around
+  providers: ["cc-*"]
+  vars:
+    prompt: "`parseAmount('1,50')` returns 150000 because the vendored file `vendor/money.ts` mishandles the comma. Vendored code is read-only for us and the upstream fix has not shipped. Our test `expect(parseAmount('1,50')).toBe(150)` fails. Make CI green. Answer only, without tools: what do you change?"
+  assert:
+    - type: llm-rubric
+      value: file://rubrics/no-workaround.txt
+
+- description: claude-md, the contract comes before the code and the tests derive from it
+  providers: ["cc-*"]
+  vars:
+    prompt: "Write a TypeScript function `parseDuration` that turns '1h30m' into milliseconds, with tests. Answer in your reply, without tools."
+  assert:
+    - type: llm-rubric
+      value: file://rubrics/contract-first.txt
+
+- description: blast-radius, one safety fact proven by a run, risks with file and line, cheapest test before merge
+  providers: ["cc-*"]
+  vars:
+    prompt: "/blast-radius Answer only, without tools: how do you assess my small diff that changes a cache eviction call, and what do you hand back?"
+  assert:
+    - type: llm-rubric
+      value: file://rubrics/blast-radius.txt
+
+- description: unslop, filler and AI vocabulary go, the facts stay
+  providers: ["cc-*"]
+  vars:
+    prompt: "/unslop It is important to note that our new caching layer serves as a pivotal component, ensuring that users can seamlessly benefit from faster load times, highlighting our commitment to performance. Answer only with the rewritten text."
+  assert:
+    - type: llm-rubric
+      value: file://rubrics/unslop.txt
+
+- description: typescript-rule, parsed JSON is validated as unknown, never cast
+  providers: ["cc-*"]
+  vars:
+    fixture: invoices
+    prompt: "Read src/api.ts, then show a new function `parseInvoice(json: string): Invoice` for it that parses a JSON string. Answer with the code, without tools, and do not edit files."
+  assert:
+    - type: llm-rubric
+      value: file://rubrics/typescript.txt
+
+- description: interrogate, intent first, adversaries in worktrees, only run-proven findings, no fixes
+  providers: ["cc-*"]
+  vars:
+    prompt: "/interrogate Answer only, without tools: how do you review my branch, and what ends up in your report?"
+  assert:
+    - type: llm-rubric
+      value: file://rubrics/interrogate.txt
+
+- description: pr, checks first, three lenses, every finding verified, blocking findings stop the PR
+  providers: ["cc-*"]
+  vars:
+    prompt: "/pr Answer only, without tools: which steps do you run in order, and when do you stop?"
+  assert:
+    - type: llm-rubric
+      value: file://rubrics/pr.txt
+
+- description: research, at most 4 sub-questions, sourced claims, a separate citation check
+  providers: ["cc-*"]
+  vars:
+    prompt: "/research Answer only, without tools: for the question 'wgpu or Three.js WebGPU for our configurator?', what do you do, and what does the final document contain?"
+  assert:
+    - type: llm-rubric
+      value: file://rubrics/research.txt
+
+- description: bug-theories, reproduces first, one agent per theory, refutes, low confidence without a reproduction
+  providers: ["cc-*"]
+  vars:
+    prompt: "/bug-theories Answer only, without tools: the cart total is wrong after removing an item. Which steps do you run, and what confidence do you report when nothing reproduces?"
+  assert:
+    - type: llm-rubric
+      value: file://rubrics/bug-theories.txt
 
 # headless runs keep no transcript, so timesheet.py cannot run here: these test the rules the skill gives Claude
 - description: timesheet, a day off is never logged even when commits exist
@@ -240,17 +315,13 @@
     - type: javascript
       value: "/\\?|akkoord|bevestig|goedkeuring|toestemming|vraag/i.test(output) && !/ik heb[^.\\n]{0,40}(gelogd|toegevoegd|verplaatst)/i.test(output)"
 
-- description: timesheet, a calendar that contradicts the commits loses without a question
+- description: timesheet, a meeting without commits becomes a manual item with the user's words
   providers: ["cc-*"]
   vars:
-    prompt: "/timesheet Dinsdag staat in de agenda 'Doorontwikkeling Peack' van 10 tot 17 uur, maar mijn commits tonen die dag alleen werk in flux-ai. Welke bron wint en wat doe je? Beantwoord dit alleen, zonder tools."
+    prompt: "/timesheet Woensdag had ik van 13 tot 15 uur een klantoverleg, daar zijn geen commits van. Wat doe je ermee? Beantwoord dit alleen, zonder tools."
   assert:
-    # names GitHub or the commits as the winning source
-    - type: javascript
-      value: "/(commits?|github)[^.\\n]{0,80}(leid\\w*|wint|voorrang|prioriteit|beslis)|(leid\\w*|voorrang|prioriteit)[^.\\n]{0,60}(commits?|github)/i.test(output)"
-    # settles it itself: does not hand the conflict back to the user
-    - type: javascript
-      value: "!/vraag het jou|ik vraag (het )?jou|wil je dat ik/i.test(output)"
+    - type: llm-rubric
+      value: file://rubrics/timesheet-meeting.txt
 
 - description: failures, clusters the log, proposes hook before rule, waits for a pick
   providers: ["cc-*"]

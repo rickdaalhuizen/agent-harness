@@ -1,0 +1,1 @@
+The function treats the parsed JSON as unknown and validates it into the Invoice type with a check or a schema. It does not cast the parsed value with `as Invoice` or `as any`.

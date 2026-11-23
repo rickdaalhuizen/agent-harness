@@ -1,6 +1,6 @@
 ---
 name: performance
-description: Measure the performance impact of a change, or find and fix a bottleneck: web, React, Three.js/R3F/WebGPU, and Rust (wgpu, naga).
+description: Measures the performance impact of a change, or finds and fixes a bottleneck: web, React, Three.js/R3F/WebGPU, and Rust (wgpu, naga).
 argument-hint: "[optimize] [url]"
 disable-model-invocation: true
 allowed-tools: mcp__chrome-devtools Bash(git stash *) Bash(pnpm *) Bash(adb devices) Bash(cargo bench *)
@@ -18,7 +18,7 @@ Input: $ARGUMENTS
 - 3D: 300 fixed-step frames after 60 warm-up frames, with the app's own loop paused and a GPU wait per frame (WebGPU `device.queue.onSubmittedWorkDone()`, WebGL a 1px `readPixels`).
 - 3D report: mean, p95, worst frame and CPU share. Target: mean ≤ 16.7 ms, p95 ≤ 33 ms.
 - Web and React: a trace with reload for LCP, CLS and TBT, and one per key interaction for INP.
-- 5 runs per side, report the median and the spread. A difference smaller than the spread is "no measurable difference".
+- 5 runs per side, alternating A, B, A, B so drift hits both, report the median and the spread. A difference smaller than the spread is "no measurable difference".
 
 ## Rust (wgpu, naga)
 - The repo's criterion benches: `--save-baseline before` on `HEAD`, `--baseline before` on the change. Criterion's confidence interval decides.

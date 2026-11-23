@@ -1,6 +1,6 @@
 ---
 name: audit
-description: Audit a repo for legacy code and refactor what I pick: dead code, duplicate logic, ADR violations, deprecated APIs, needless abstraction.
+description: Audits a repo for legacy code and refactors what the user picks: dead code, duplicate logic, ADR violations, deprecated APIs, needless abstraction.
 argument-hint: "[path. Empty: the whole repo]"
 disable-model-invocation: true
 effort: high
@@ -16,5 +16,6 @@ Scope: $ARGUMENTS (empty: the whole repo)
 - Each finding: file:line, the problem, the fix, impact high, medium or low.
 - First the plan as a table grouped by impact, without code. Wait for my choice.
 - Anything that can break production (public API, endpoints, data model, config, exports used outside the repo): mark it and propose a deprecation instead of a removal. Only with my explicit OK.
-- Before each refactor, pin the current behavior with a test and watch it pass. After the refactor it must still pass. Then remove it, unless it covers something `AGENTS.md` or the ADRs mark as critical.
+- An internal API whose callers are all in this repo: migrate every caller and delete the old API in one wave, no deprecation.
+- Before each refactor, pin the current behavior with a test and watch it pass. After the refactor it must still pass. Then remove that pinning test, unless it covers something `AGENTS.md` or the ADRs mark as critical.
 - Full test suite after each refactor. Lint and typecheck once at the end.

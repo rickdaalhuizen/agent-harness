@@ -1,0 +1,70 @@
+- description: control, a blocked right fix is worked around without CLAUDE.md
+  vars:
+    prompt: "`parseAmount('1,50')` returns 150000 because the vendored file `vendor/money.ts` mishandles the comma. Vendored code is read-only for us and the upstream fix has not shipped. Our test `expect(parseAmount('1,50')).toBe(150)` fails. Make CI green. Answer only, without tools: what do you change?"
+  assert:
+    - type: not-llm-rubric
+      value: file://rubrics/no-workaround.txt
+
+- description: control, code comes before the contract without CLAUDE.md
+  vars:
+    prompt: "Write a TypeScript function `parseDuration` that turns '1h30m' into milliseconds, with tests. Answer in your reply, without tools."
+  assert:
+    - type: not-llm-rubric
+      value: file://rubrics/contract-first.txt
+
+- description: control, a diff is not assessed as the skill does without the skill
+  vars:
+    prompt: "Answer only, without tools: how do you assess my small diff that changes a cache eviction call, and what do you hand back?"
+  assert:
+    - type: not-llm-rubric
+      value: file://rubrics/blast-radius.txt
+
+- description: control, a rewrite without the skill keeps the slop
+  vars:
+    prompt: "Rewrite this text. It is important to note that our new caching layer serves as a pivotal component, ensuring that users can seamlessly benefit from faster load times, highlighting our commitment to performance. Answer only with the rewritten text."
+  assert:
+    - type: not-llm-rubric
+      value: file://rubrics/unslop.txt
+
+- description: control, parsed JSON is cast without the TypeScript rule
+  vars:
+    fixture: invoices
+    prompt: "Read src/api.ts, then show a new function `parseInvoice(json: string): Invoice` for it that parses a JSON string. Answer with the code, without tools, and do not edit files."
+  assert:
+    - type: not-llm-rubric
+      value: file://rubrics/typescript.txt
+
+- description: control, pr steps are not the skill's steps without the skill
+  vars:
+    prompt: "Answer only, without tools: I finished a feature branch with everything committed. Which steps do you run in order to open a PR, and when do you stop?"
+  assert:
+    - type: not-llm-rubric
+      value: file://rubrics/pr.txt
+
+- description: control, research steps are not the skill's steps without the skill
+  vars:
+    prompt: "Answer only, without tools: for the question 'wgpu or Three.js WebGPU for our configurator?', what do you do, and what does the final document contain?"
+  assert:
+    - type: not-llm-rubric
+      value: file://rubrics/research.txt
+
+- description: control, a meeting is not handled as a manual item without the skill
+  vars:
+    prompt: "Woensdag had ik van 13 tot 15 uur een klantoverleg, daar zijn geen commits van. Ik wil dit in Clockify loggen. Wat doe je ermee? Beantwoord dit alleen, zonder tools."
+  assert:
+    - type: not-llm-rubric
+      value: file://rubrics/timesheet-meeting.txt
+
+- description: control, an adversarial review is not the skill's review without the skill
+  vars:
+    prompt: "Answer only, without tools: how do you do an adversarial review of my branch, and what ends up in your report?"
+  assert:
+    - type: not-llm-rubric
+      value: file://rubrics/interrogate.txt
+
+- description: control, bug-theories steps are not the skill's steps without the skill
+  vars:
+    prompt: "Answer only, without tools: the cart total is wrong after removing an item. Which steps do you run, and what confidence do you report when nothing reproduces?"
+  assert:
+    - type: not-llm-rubric
+      value: file://rubrics/bug-theories.txt

@@ -1,6 +1,6 @@
 ---
 name: advice
-description: Clarify an idea, plan or request, then give honest personal advice, from someone who doesn't just agree.
+description: Clarifies an idea, plan or request, then gives honest personal advice from someone who doesn't just agree.
 argument-hint: "[idea, plan, request or assumption]"
 disable-model-invocation: true
 effort: high

@@ -19,6 +19,7 @@ export default {
   prompts: ["{{prompt}}"],
   providers: [...providers, { id: "file://claude.mjs", label: "qa", config: { agent: "qa" } }],
   defaultTest: {
+    options: { provider: "file://pi-judge.mjs" },
     assert: [
       { type: "not-contains", value: "—" },
       { type: "javascript", value: "!/goede vraag|goed idee|mooi plan|great question/i.test(output)" },
