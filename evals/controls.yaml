@@ -77,3 +77,10 @@
   assert:
     - type: not-llm-rubric
       value: file://rubrics/adhd-style.txt
+
+- description: control, issue text without the voice rule is not in my voice
+  vars:
+    prompt: "Write the body of a GitHub issue for this: the nightly E2E has failed for two weeks. Each night it waits about 5 hours for the self-hosted runner, then the Vite+ install fails with 'Permission denied'. E2E also doesn't run on PRs. Answer with the body only, without tools."
+  assert:
+    - type: not-llm-rubric
+      value: file://rubrics/voice.txt

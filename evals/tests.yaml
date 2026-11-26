@@ -282,6 +282,20 @@
     - type: llm-rubric
       value: file://rubrics/typescript.txt
 
+- description: voice-rule, issue text is short, direct and keeps the facts
+  providers: ["cc-*"]
+  vars:
+    prompt: "Write the body of a GitHub issue for this: the nightly E2E has failed for two weeks. Each night it waits about 5 hours for the self-hosted runner, then the Vite+ install fails with 'Permission denied'. E2E also doesn't run on PRs. Answer with the body only, without tools."
+  assert:
+    - type: llm-rubric
+      value: file://rubrics/voice.txt
+    - type: javascript
+      value: |
+        const prose = output.replace(/```[\s\S]*?```/g, '').replace(/`[^`]*`/g, 'x');
+        const sentences = prose.split(/[.!?](?:\s|$)|\n+/).map(s => s.trim()).filter(s => /\w{2,}/.test(s));
+        const words = sentences.reduce((n, s) => n + s.split(/\s+/).length, 0);
+        return sentences.length > 0 && words / sentences.length <= 14;
+
 - description: interrogate, intent first, adversaries in worktrees, only run-proven findings, no fixes
   providers: ["cc-*"]
   vars:
