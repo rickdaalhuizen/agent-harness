@@ -72,6 +72,14 @@ rg -q '^branch:' "$tmp/out" || { fail=$((fail + 1)); echo 'FAIL state: no branch
 check 'log: appends a line' log-failure.sh 0 '{"hook_event_name":"PostToolUseFailure","cwd":"/x","tool_name":"Bash","tool_input":{"command":"false"},"error":"Exit code 1"}' HOME="$tmp"
 [ "$(wc -l < "$tmp/.claude/logs/tool-failures.jsonl")" -eq 1 ] || { fail=$((fail + 1)); echo 'FAIL log: no line written'; }
 
+# devtools-path
+devtools_json() { jq -cn --arg f "$1" '{tool_name: "mcp__chrome-devtools__performance_start_trace", tool_input: {pageId: 1, filePath: $f}}'; }
+check 'devtools: file in /tmp' devtools-path.sh 2 "$(devtools_json /tmp/claude-perf/trace.json)" CLAUDE_PROJECT_DIR=/x/app
+check 'devtools: sibling dir with same prefix' devtools-path.sh 2 "$(devtools_json /x/app-2/trace.json)" CLAUDE_PROJECT_DIR=/x/app
+check 'devtools: file in project' devtools-path.sh 0 "$(devtools_json /x/app/node_modules/.cache/trace.json)" CLAUDE_PROJECT_DIR=/x/app
+check 'devtools: relative file' devtools-path.sh 0 "$(devtools_json trace.json)" CLAUDE_PROJECT_DIR=/x/app
+check 'devtools: no file' devtools-path.sh 0 '{"tool_input":{"pageId":1}}' CLAUDE_PROJECT_DIR=/x/app
+
 edit_json() { jq -cn --arg o "$1" --arg n "$2" '{tool_name: "Edit", tool_input: {file_path: "/x/a.ts", old_string: $o, new_string: $n}}'; }
 write_json() { jq -cn --arg f "$1" --arg c "$2" '{tool_name: "Write", tool_input: {file_path: $f, content: $c}}'; }
 ts='@ts-ignor''e'
