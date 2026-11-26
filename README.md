@@ -6,10 +6,10 @@ Claude Code configuration, stowed into `~/.claude`, plus the evals that keep it 
 claude/.claude/      CLAUDE.md, rules, hooks, skills, agents, settings.json
 evals/               promptfoo suite, fixtures, hook tests
 fish/                ev function
-pi/                  models.json for pi
+pi/                  pi on Qwen for generic tasks: models.json, AGENTS.md, plus links to the adhd style and the unslop and advice skills
 ```
 
-New files need a restow: `stow --no-folding --ignore='__pycache__' -d ~/Code/Rick/agent-harness -t ~ claude`.
+New files need a restow: `stow --no-folding --ignore='__pycache__' -d ~/Code/Rick/agent-harness -t ~ claude pi`.
 
 ## Hours
 
@@ -41,7 +41,7 @@ Always use `ev`, not raw `promptfoo eval`: `claude -p --model` rewrites `~/.clau
 
 Providers come from `availableModels` in `settings.json`, so a new model is in the next run automatically.
 
-`llm-rubric` assertions use Qwen on ninfer as judge, through `pi-judge.mjs`, so Claude never judges Claude. `promptfoo eval -c judge-calibration.yaml` checks the judge on 3 good and 3 bad answers and must pass 6 of 6. It runs no `claude -p`, so raw `promptfoo` is fine there.
+`llm-rubric` assertions use Qwen on ninfer as judge, through `pi-judge.mjs`, so Claude never judges Claude. `promptfoo eval -c judge-calibration.yaml` checks the judge on 7 good and 7 bad answers and must pass 14 of 14. It runs no `claude -p`, so raw `promptfoo` is fine there.
 
 Every test is a full agent session, so spend them carefully:
 
