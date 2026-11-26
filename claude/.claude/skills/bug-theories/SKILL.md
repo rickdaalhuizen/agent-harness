@@ -19,4 +19,4 @@ Every agent prompt restates: edit no files, and a theory counts as supported onl
    - No theory survives: list each theory with why it failed, and ask me for more symptoms.
    - One survives: its cause and fix. Confidence is high only with a reproduction that fits, else low, and the next step is to reproduce before fixing.
    - Several survive: the most likely cause and its smallest fix, one sentence each. A theory with a reproduction outweighs one with code reading only. When several apply, say so.
-6. Report cause, fix, confidence and the next check. Nothing else.
+6. Report cause, fix, confidence and the next check.

@@ -17,7 +17,23 @@ const providers = availableModels.flatMap((model) => {
 export default {
   description: "claude config evals",
   prompts: ["{{prompt}}"],
-  providers: [...providers, { id: "file://claude.mjs", label: "qa", config: { agent: "qa" } }],
+  providers: [
+    ...providers,
+    { id: "file://claude.mjs", label: "qa", config: { agent: "qa" } },
+    // pinned arm for the adhd rubric test: no Skill tool and the auto-triggering modern-web-guidance skill off,
+    // so a denied skill call cannot tail the output under measurement
+    { id: "file://claude.mjs", label: "cc-sonnet-medium-noskill", config: { model: "claude-sonnet-5-5", effort: "medium", stripSkill: true, settings: { skillOverrides: { "modern-web-guidance": "user-invocable-only" } } } },
+    // pinned for the pr-skill-exec test; object providers in tests.yaml crash promptfoo 0.124.1 validation
+    {
+      id: "file://claude.mjs",
+      label: "pr-exec",
+      config: {
+        model: "claude-sonnet-5-5",
+        allowed: "Read Grep Glob Skill Bash(pnpm *) Bash(jq *) Bash(sort *) Bash(uniq *) Bash(awk *) Bash(wc *) Bash(date *) Bash(git *) Write",
+        disallowed: "mcp__clockify-mcp__log_past_time",
+      },
+    },
+  ],
   defaultTest: {
     options: { provider: "file://pi-judge.mjs" },
     assert: [

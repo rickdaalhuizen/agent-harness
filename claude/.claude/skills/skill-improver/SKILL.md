@@ -21,7 +21,7 @@ File: $ARGUMENTS (empty: ask for the path)
 - CAPS, "critical", "if in doubt, do X" and stacks of "always/never" become plain sentences. They make Claude over-trigger.
 - Vague words get a number or an example.
 - Most important rules first. Over 20 rules in one file: cut or split.
-- A file that makes Claude write code must not make it hunt for hacks. The no-hack and contract-first rules live once in CLAUDE.md: no special-casing tests, no editing tests to pass, no hardcoded expected values, no suppressed errors, no comments that justify a workaround, tests from the contract and never from the implementation. When blocked, find the root cause or report what blocks. Check that CLAUDE.md has them, never copy them into other files.
+- A file that makes Claude write code must not make it hunt for hacks. The no-hack and contract-first rules live once in CLAUDE.md, never in other files: if the file you are improving contains them, cut them there.
 - Frontmatter: `description` says what the skill does and when to use it, key use case first, third person, at most 1,024 characters. Check keys against the docs, unknown keys are ignored silently.
 - Body under 100 lines. Detail goes in a file linked one level deep from the body.
 - A style or CLAUDE.md is advice, not enforcement: anything that must always happen becomes a hook.

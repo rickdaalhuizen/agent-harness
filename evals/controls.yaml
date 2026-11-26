@@ -68,3 +68,12 @@
   assert:
     - type: not-llm-rubric
       value: file://rubrics/bug-theories.txt
+
+# adhd output style: the style-off arm must miss the style's distinctive why-line, uncertainty line and next-step ending
+- description: control, adhd plan prompt gets no named unverified item with a check without the adhd style
+  providers: ["cc-sonnet-medium-nostyle"]
+  vars:
+    prompt: "Maak een plan om dark mode toe te voegen aan een React app. Bijvraag: moet de keuze in localStorage?"
+  assert:
+    - type: not-llm-rubric
+      value: file://rubrics/adhd-style.txt

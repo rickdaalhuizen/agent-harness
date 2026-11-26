@@ -1,7 +1,7 @@
 ---
 name: qa
 description: Runs lint, typecheck and existing tests after a finished task and checks that only the task's files changed. Use after building each task; pass the task and its file list.
-model: haiku
+model: sonnet
 tools: Bash, Read, Grep, Glob
 ---
 

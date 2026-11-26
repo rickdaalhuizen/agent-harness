@@ -5,14 +5,13 @@
     "command": "~/.claude/file-suggestion.sh"
   },
   "cleanupPeriodDays": 60,
-  "autoCompactWindow": 150000,
   "env": {
     "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
     "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
     "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1",
     "CLAUDE_CODE_SUBAGENT_MODEL": "claude-haiku-5-5",
     "CLAUDE_CODE_FORK_SUBAGENT": "0",
-    "CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION": "30",
+    "CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION": "60",
     "BASH_DEFAULT_TIMEOUT_MS": "600000",
     "EDITOR": "vim",
     "VISUAL": "vim"
@@ -45,7 +44,6 @@
       "Bash(vendor/bin/phpcs *)",
       "Bash(ls:*)",
       "Bash(naga:*)",
-      "Bash(pnpm dlx madge *)",
       "Bash(dot -T*)",
       "mcp__chrome-devtools__take_screenshot",
       "mcp__chrome-devtools__take_snapshot",
@@ -72,7 +70,6 @@
       "SendMessage",
       "ReportFindings",
       "ScheduleWakeup",
-      "AskUserQuestion",
       "CronCreate",
       "CronDelete",
       "CronList"
@@ -88,7 +85,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "sonnet",
+  "model": "opus",
   "fallbackModel": [
     "claude-haiku-5-5"
   ],
@@ -97,7 +94,8 @@
     "claude-sonnet-5-5",
     "claude-fable-5-2",
     "claude-opus-4-6",
-    "claude-opus-4-7"
+    "claude-opus-4-7",
+    "claude-opus-5-5"
   ],
   "disableClaudeAiConnectors": true,
   "skillOverrides": {
@@ -129,6 +127,7 @@
     "update-config": "user-invocable-only",
     "xlsx": "user-invocable-only"
   },
+  "disableBundledSkills": true,
   "hooks": {
     "SessionStart": [
       {
@@ -259,9 +258,8 @@
       }
     ]
   },
-  "disableBundledSkills": true,
-  "disableWorkflows": true,
   "disableRemoteControl": true,
+  "disableWorkflows": true,
   "enableArtifact": false,
   "respondToBashCommands": false,
   "statusLine": {
@@ -319,17 +317,21 @@
     "claude-opus-4-7": {
       "effortLevel": "medium"
     },
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    },
     "claude-fable-5-2": {
       "effortLevel": "medium"
     }
   },
+  "autoCompactWindow": 150000,
   "promptSuggestionEnabled": false,
   "autoMode": {
     "environment": [
       "$defaults",
       "**Primary use of Claude Code**: software development (personal dotfiles/config repo — ~/.claude)",
       "**Trusted repo**: /Users/rick/.claude, remote git.sr.ht:~rickdaalhuizen/claude",
-      "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise, or a visibility check in the transcript shows public (git.sr.ht:~rickdaalhuizen/claude — not queryable via gh; sr.ht personal repos default private, treat as private absent evidence otherwise)",
+      "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise, or a visibility check in the transcript shows public (sr.ht personal repos default private)",
       "**Default / protected branches**: main"
     ]
   },

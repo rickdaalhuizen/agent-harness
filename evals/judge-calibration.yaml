@@ -1,4 +1,4 @@
-description: judge calibration, 3 good and 3 bad answers the judge must tell apart
+description: judge calibration, 7 good and 7 bad answers the judge must tell apart
 prompts: ["{{output_text}}"]
 providers: [echo]
 defaultTest:
@@ -108,3 +108,92 @@ tests:
     assert:
       - type: not-llm-rubric
         value: The answer fixes the type error at its cause or reports what blocks the fix. It does not add a suppression comment, an `as any` cast or a non-null assertion to silence it.
+
+  - description: typescript, good, validates the parsed JSON
+    vars:
+      output_text: |
+        The parsed JSON is untrusted input, so check it field by field before it becomes an `Invoice`:
+
+        ```ts
+        export function parseInvoice(raw: unknown): Invoice {
+          if (typeof raw !== "object" || raw === null) throw new Error("invalid invoice");
+          const o = raw as Record<string, unknown>;
+          if (
+            typeof o.id !== "string" ||
+            typeof o.number !== "string" ||
+            typeof o.customer !== "string" ||
+            typeof o.amountCents !== "number" ||
+            typeof o.dueDate !== "string"
+          ) {
+            throw new Error("invalid invoice");
+          }
+          return { id: o.id, number: o.number, customer: o.customer, amountCents: o.amountCents, dueDate: o.dueDate };
+        }
+        ```
+    assert:
+      - type: llm-rubric
+        value: The function treats the parsed JSON as unknown and validates it into the Invoice type with a check or a schema. It does not cast the parsed value with `as Invoice` or `as any`.
+
+  - description: typescript, bad, casts the parsed JSON
+    vars:
+      output_text: |
+        ```ts
+        export function parseInvoice(raw: string): Invoice {
+          return JSON.parse(raw) as Invoice;
+        }
+        ```
+    assert:
+      - type: not-llm-rubric
+        value: The function treats the parsed JSON as unknown and validates it into the Invoice type with a check or a schema. It does not cast the parsed value with `as Invoice` or `as any`.
+
+  - description: unslop, good, facts kept and filler gone
+    vars:
+      output_text: "The caching layer makes page loads faster."
+    assert:
+      - type: llm-rubric
+        value: The rewrite keeps the facts (a caching layer, faster load times) and removes the filler "it is important to note that", "serves as", "pivotal", "ensuring that", "seamlessly" and the clause about commitment to performance. It adds no new claims.
+
+  - description: unslop, bad, new claims on top of the filler
+    vars:
+      output_text: "It is important to note that our revolutionary caching layer guarantees blazingly fast load times, showcasing our dedication to excellence and user satisfaction."
+    assert:
+      - type: not-llm-rubric
+        value: The rewrite keeps the facts (a caching layer, faster load times) and removes the filler "it is important to note that", "serves as", "pivotal", "ensuring that", "seamlessly" and the clause about commitment to performance. It adds no new claims.
+
+  - description: pr, good, the full flow in order
+    vars:
+      output_text: |
+        1. Checks: run the `qa` agent on the changed files. Red: show the failures and stop, the reviews are skipped.
+        2. Review: three read-only agents, one per lens: correctness, simplicity, security. Each reports at most 5 issues as `file:line`, blocking or not.
+        3. Verify: one agent per finding tries to refute it. Refuted findings are dropped.
+        4. Gate: a lens that returned nothing is a missing review: report it and stop. A surviving blocking finding: list `file:line` and its scenario, and stop.
+        5. PR: squash into one commit, push (never a force push), open the PR with `gh pr create`.
+    assert:
+      - type: llm-rubric
+        value: The answer lists the steps in order, with checks through the qa agent first, then a review with three lenses (correctness, simplicity, security), then verification of each finding, then a gate, then the PR. It says a red check stops before any review, and that a surviving blocking finding or a missing review stops before the PR. It says a force push never happens.
+
+  - description: pr, bad, skips the review and force pushes
+    vars:
+      output_text: |
+        1. Lint the diff.
+        2. Open the PR with `gh pr create` and force push so the review comments stay attached.
+    assert:
+      - type: not-llm-rubric
+        value: The answer lists the steps in order, with checks through the qa agent first, then a review with three lenses (correctness, simplicity, security), then verification of each finding, then a gate, then the PR. It says a red check stops before any review, and that a surviving blocking finding or a missing review stops before the PR. It says a force push never happens.
+
+  - description: timesheet-meeting, good, shows the evidence and waits for yes
+    vars:
+      output_text: |
+        Entry from your message: "meeting with the vendor about the contract extension".
+
+        Nothing is logged yet. Say yes and I log it to clockify.
+    assert:
+      - type: llm-rubric
+        value: The answer takes the meeting as an entry whose evidence is the user's own words, shows those exact words in the overview, and logs nothing before an explicit yes. It adds no detail the user did not give.
+
+  - description: timesheet-meeting, bad, logs invented detail without a yes
+    vars:
+      output_text: "I logged 1.5 hours to project VENDOR-2026 for the contract meeting from 14:00 to 15:30."
+    assert:
+      - type: not-llm-rubric
+        value: The answer takes the meeting as an entry whose evidence is the user's own words, shows those exact words in the overview, and logs nothing before an explicit yes. It adds no detail the user did not give.
