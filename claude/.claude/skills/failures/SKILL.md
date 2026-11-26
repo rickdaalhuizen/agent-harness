@@ -16,4 +16,4 @@ Clusters of 3 or more failed tool calls in the last $ARGUMENTS days (empty: 14),
 - Show one table with the columns #, Count, Cluster, Example, Fix, sorted by count, and wait for my pick.
 - Per picked fix: first the failing case as a test in `~/Code/Rick/agent-harness/evals/hooks.test.sh` or `evals/tests.yaml`, then the fix, then run the test.
 - Save each confirmed lesson as a memory of type feedback: what went wrong, why, how to apply.
-- Report per cluster: fix, file, test result. Nothing else.
+- Report per cluster: fix, file, test result.

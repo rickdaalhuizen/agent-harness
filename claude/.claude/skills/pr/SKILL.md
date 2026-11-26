@@ -9,8 +9,6 @@ allowed-tools: Read Grep Glob Agent Bash(git status *) Bash(git diff *) Bash(git
 
 Base branch: $ARGUMENTS (empty: `main`).
 
-A step that returns nothing is not a pass: report it and stop.
-
 1. Checks. Run the `qa` agent on `git diff --name-only <base>...HEAD`. Red: show its failures and stop. A red build makes the reviews moot.
 2. Review. In one message, start 3 read-only `general-purpose` agents with `model: "sonnet"`, one per lens:
    - correctness: wrong logic, missed cases the change introduces, broken contracts between frontend and backend, type holes.
@@ -25,4 +23,4 @@ A step that returns nothing is not a pass: report it and stop.
    2. One commit from `git diff --cached`, following `~/.claude/rules/git.md`.
    3. `git push -u origin HEAD`. Never force push.
    4. The PR text follows `~/.claude/rules/git.md`. Run `gh pr create --base <base> --title "..." --body-file - <<'EOF'` with the body in the heredoc. Quote 'EOF' so the shell leaves backticks alone.
-6. Report the PR URL and the non-blocking findings. Nothing else.
+6. Report the PR URL and the non-blocking findings.

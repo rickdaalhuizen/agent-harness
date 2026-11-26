@@ -1,5 +1,9 @@
 # Git
 
+## Branch
+- `<type>/<issue-nr>-<slug>` with the commit types, e.g. `fix/123-total-price`; without an issue omit the number.
+- slug kebab-case, at most 5 words; the detail goes in the commit title.
+
 ## Commit
 - English, Conventional Commits: `<type>(<scope>): <subject>`, subject imperative and at most 50 characters.
 
