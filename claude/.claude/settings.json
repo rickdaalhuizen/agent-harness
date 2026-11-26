@@ -179,6 +179,15 @@
             "command": "~/.claude/hooks/no-suppress.sh"
           }
         ]
+      },
+      {
+        "matcher": "mcp__chrome-devtools__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/devtools-path.sh"
+          }
+        ]
       }
     ],
     "PostToolUse": [
