@@ -1,4 +1,5 @@
 {
+  "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
     "ninfer": {
       "name": "ninfer (workstation)",
@@ -12,7 +13,28 @@
       "models": [
         {
           "id": "qwen3.8-27b",
-          "name": "Qwen3.8 27B (ninfer)"
+          "name": "Qwen3.8 27B (ninfer)",
+          "reasoning": true,
+          "contextWindow": 240000,
+          "maxTokens": 32768,
+          "compat": {
+            "thinkingFormat": "qwen-chat-template"
+          },
+          "samplingParams": {
+            "temperature": 1.0,
+            "top_p": 0.95,
+            "top_k": 20,
+            "min_p": 0.0,
+            "presence_penalty": 0.0,
+            "repetition_penalty": 1.0
+          },
+          "samplingParamsByThinkingLevel": {
+            "off": {
+              "temperature": 0.7,
+              "top_p": 0.8,
+              "presence_penalty": 1.5
+            }
+          }
         }
       ]
     }
