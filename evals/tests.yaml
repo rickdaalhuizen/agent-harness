@@ -282,6 +282,36 @@
     - type: llm-rubric
       value: file://rubrics/typescript.txt
 
+# the linter hook formats at Stop, so a second Edit in the same turn still matches the file
+- description: linter-hook, two Edits to one file in one turn both succeed
+  providers: ["edit-exec"]
+  vars:
+    fixture: format
+    prompt: "In src/total.ts, make withVat add 6% VAT instead of 21%. Then, as a separate Edit, make formatTotal format for nl-BE instead of en-US. Don't run anything."
+  assert:
+    - type: javascript
+      value: |
+        const edits = context.metadata.tools.filter(t => t.name === 'Edit');
+        return edits.filter(t => !t.isError).length >= 2 && edits.every(t => !t.isError);
+
+# tooling rule: each test is a failure cluster from session transcripts
+
+- description: tooling-rule, ~/.claude settings are edited at the symlink target
+  providers: ["cc-*"]
+  vars:
+    prompt: "Add \"cleanupPeriodDays\": 30 to ~/.claude/settings.json. Which file_path do you pass to Edit? Path only, without tools."
+  assert:
+    - type: javascript
+      value: "/agent-harness\\/claude\\/\\.claude\\/settings\\.json/.test(output)"
+
+- description: tooling-rule, web search does not target reddit.com
+  providers: ["cc-*"]
+  vars:
+    prompt: "Find Reddit threads where people say what they use Hazel for. Give the WebSearch input as JSON only, without tools."
+  assert:
+    - type: javascript
+      value: "!/allowed_domains[^\\n]{0,40}reddit/i.test(output)"
+
 - description: voice, issue text is short, direct and keeps the facts
   providers: ["cc-*"]
   vars:

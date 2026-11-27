@@ -234,6 +234,14 @@
     ],
     "Stop": [
       {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/linter.sh"
+          }
+        ]
+      },
+      {
         "matcher": "",
         "hooks": [
           {

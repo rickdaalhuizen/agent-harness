@@ -4,6 +4,7 @@
 hooks=$(cd "$(dirname "$0")/../claude/.claude/hooks" && pwd)
 skills=$(cd "$(dirname "$0")/../claude/.claude/skills" && pwd)
 fixture=$(cd "$(dirname "$0")/fixtures/invoices" && pwd)
+format_fixture=$(cd "$(dirname "$0")/fixtures/format" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 pass=0
@@ -35,22 +36,45 @@ check 'guard: pipe sort' bash-guard.sh 0 "$(bash_json 'jq -r .x f | sort | uniq 
 check 'guard: vitest watch' bash-guard.sh 2 "$(bash_json 'pnpm exec vitest')" _=1
 check 'guard: vitest run' bash-guard.sh 0 "$(bash_json 'pnpm exec vitest run --reporter=dot')" _=1
 check 'guard: vitest in rg pattern' bash-guard.sh 0 "$(bash_json 'rg -l "vitest|describe" src')" _=1
+check 'guard: vitest in fd pattern after a pipe char' bash-guard.sh 0 "$(bash_json 'fd -t f "setup|vitest" src')" _=1
+check 'guard: vitest in single-quoted pattern' bash-guard.sh 0 "$(bash_json "rg -l 'a|vitest' src")" _=1
+check 'guard: vitest after a real pipe' bash-guard.sh 2 "$(bash_json 'echo x | vitest')" _=1
 check 'guard: command -v vitest' bash-guard.sh 0 "$(bash_json 'command -v vitest')" _=1
 check 'guard: --watch' bash-guard.sh 2 "$(bash_json 'tsc --watch')" _=1
 check 'guard: heredoc body ignored' bash-guard.sh 0 "$(bash_json "$(printf 'cat > f.sh <<'"'"'EOF'"'"'\nls | grep x\nEOF')")" _=1
 check 'guard: empty' bash-guard.sh 0 '{}' _=1
 
 # linter
-check 'linter: no file' linter.sh 0 '{}' _=1
-check 'linter: no oxlint above file' linter.sh 0 "$(jq -cn --arg f "$tmp/a.ts" '{tool_input: {file_path: $f}}')" _=1
+edit_json() { jq -cn --arg f "$1" '{hook_event_name: "PostToolUse", session_id: "t", tool_input: {file_path: $f}}'; }
+stop_json='{"hook_event_name": "Stop", "session_id": "t"}'
+# lint_turn <name> <expected exit at Stop> <file>
+lint_turn() {
+  check "$1: edit" linter.sh 0 "$(edit_json "$3")" TMPDIR="$tmp"
+  check "$1" linter.sh "$2" "$stop_json" TMPDIR="$tmp"
+}
+check 'linter: no file' linter.sh 0 '{}' TMPDIR="$tmp"
+check 'linter: stop without edits' linter.sh 0 "$stop_json" TMPDIR="$tmp"
+lint_turn 'linter: no oxlint above file' 0 "$tmp/a.ts"
 if [ -x "$fixture/node_modules/.bin/oxlint" ]; then
   printf 'import { useState } from "react";\nexport const a = 1;\n' > "$fixture/src/__hooktest.tsx"
-  check 'linter: unfixable warning reported' linter.sh 2 "$(jq -cn --arg f "$fixture/src/__hooktest.tsx" '{tool_input: {file_path: $f}}')" _=1
+  lint_turn 'linter: unfixable warning reported' 2 "$fixture/src/__hooktest.tsx"
+  check 'linter: stop after the report has nothing left' linter.sh 0 "$stop_json" TMPDIR="$tmp"
   printf 'export const a = 1;\n' > "$fixture/src/__hooktest.tsx"
-  check 'linter: clean file' linter.sh 0 "$(jq -cn --arg f "$fixture/src/__hooktest.tsx" '{tool_input: {file_path: $f}}')" _=1
+  lint_turn 'linter: clean file' 0 "$fixture/src/__hooktest.tsx"
   rm -f "$fixture/src/__hooktest.tsx"
 else
   echo "SKIP linter fixture tests: run pnpm install in $fixture"
+fi
+if [ -x "$format_fixture/node_modules/.bin/oxfmt" ]; then
+  unformatted="export const a = 'x'"
+  printf '%s\n' "$unformatted" > "$format_fixture/src/__hooktest.ts"
+  check 'linter: edit' linter.sh 0 "$(edit_json "$format_fixture/src/__hooktest.ts")" TMPDIR="$tmp"
+  [ "$(cat "$format_fixture/src/__hooktest.ts")" = "$unformatted" ] || { fail=$((fail + 1)); echo 'FAIL linter: the file changed before the turn ended'; }
+  check 'linter: formatted at stop' linter.sh 0 "$stop_json" TMPDIR="$tmp"
+  [ "$(cat "$format_fixture/src/__hooktest.ts")" = "$unformatted" ] && { fail=$((fail + 1)); echo 'FAIL linter: the file was not formatted when the turn ended'; }
+  rm -f "$format_fixture/src/__hooktest.ts"
+else
+  echo "SKIP linter format tests: run pnpm install in $format_fixture"
 fi
 
 cat > "$tmp/bad.sh" <<'EOF'
@@ -61,8 +85,8 @@ cat > "$tmp/good.sh" <<'EOF'
 #!/bin/sh
 echo "$1"
 EOF
-check 'linter: shellcheck finding reported' linter.sh 2 "$(jq -cn --arg f "$tmp/bad.sh" '{tool_input: {file_path: $f}}')" _=1
-check 'linter: clean shell script' linter.sh 0 "$(jq -cn --arg f "$tmp/good.sh" '{tool_input: {file_path: $f}}')" _=1
+lint_turn 'linter: shellcheck finding reported' 2 "$tmp/bad.sh"
+lint_turn 'linter: clean shell script' 0 "$tmp/good.sh"
 
 # state
 check 'state: outside git' state.sh 0 "$(jq -cn --arg d "$tmp" '{source: "compact", cwd: $d}')" _=1

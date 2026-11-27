@@ -1,0 +1,9 @@
+{
+  "name": "format-fixture",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0"
+  }
+}
