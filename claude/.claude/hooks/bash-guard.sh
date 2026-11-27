@@ -26,7 +26,10 @@ if printf '%s' "$cmd" | rg -q '\|\s*(grep|cat|head)\b'; then
   block "Blocked: pipe into grep, cat or head. Use rg, the Read tool, or write long output to a file in the scratchpad and rg in it."
 fi
 
-if printf '%s' "$cmd" | rg -q '(^|[;&|(]\s*|\b(exec|dlx|npx|bunx|pnpm|yarn|run)\s+|/\.bin/)vitest\b' && ! printf '%s' "$cmd" | rg -q '\bvitest\s+run\b'; then
+# A quoted string is an argument, so a pipe character inside an rg or fd pattern is not a pipe.
+unquoted=$(printf '%s\n' "$cmd" | rg --passthru -r '' -e "'[^']*'" -e '"[^"]*"')
+
+if printf '%s' "$unquoted" | rg -q '(^|[;&|(]\s*|\b(exec|dlx|npx|bunx|pnpm|yarn|run)\s+|/\.bin/)vitest\b' && ! printf '%s' "$unquoted" | rg -q '\bvitest\s+run\b'; then
   block "Blocked: vitest without run starts watch mode and never exits. Use vitest run --reporter=dot."
 fi
 

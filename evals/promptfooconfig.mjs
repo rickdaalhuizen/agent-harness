@@ -23,6 +23,18 @@ export default {
     // pinned arm for the adhd rubric test: no Skill tool and the auto-triggering modern-web-guidance skill off,
     // so a denied skill call cannot tail the output under measurement
     { id: "file://claude.mjs", label: "cc-sonnet-medium-noskill", config: { model: "claude-sonnet-5-5", effort: "medium", stripSkill: true, settings: { skillOverrides: { "modern-web-guidance": "user-invocable-only" } } } },
+    // pinned for tests that Edit files: the format hook runs on a scratch copy of the fixture, Write is off so changes go through Edit
+    {
+      id: "file://claude.mjs",
+      label: "edit-exec",
+      config: {
+        model: "claude-sonnet-5-5",
+        effort: "medium",
+        scratch: true,
+        allowed: "Read Grep Glob Edit",
+        disallowed: "Write NotebookEdit mcp__clockify-mcp__log_past_time",
+      },
+    },
     // pinned for the pr-skill-exec test; object providers in tests.yaml crash promptfoo 0.124.1 validation
     {
       id: "file://claude.mjs",

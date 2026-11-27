@@ -18,9 +18,9 @@ function ev --description 'Run promptfoo evals: ev [group|failed] [provider], de
     end
 
     set -l args -c $config --no-cache
-    # pr-exec and cc-sonnet-medium-noskill are pinned providers that tests reference by label;
+    # pr-exec, edit-exec and cc-sonnet-medium-noskill are pinned providers that tests reference by label;
     # promptfoo validates every test's provider refs against the filtered set, so they must stay in it
-    test $provider = all; or set -a args --filter-providers "^(cc-$provider|qa|pr-exec|cc-sonnet-medium-noskill)\$"
+    test $provider = all; or set -a args --filter-providers "^(cc-$provider|qa|pr-exec|edit-exec|cc-sonnet-medium-noskill)\$"
     if test "$group" = failed
         test -f $last; or begin
             echo "no previous run in $last"
