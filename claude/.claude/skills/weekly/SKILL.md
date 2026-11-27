@@ -3,7 +3,7 @@ name: weekly
 description: Weekly scorecard of the agent workflow, agent hours per logged hour, parallelism, PRs per logged day, compactions, corrections and errors, against the baseline and last week. Use at the end of a work week or when asked how the week went.
 disable-model-invocation: true
 model: sonnet
-allowed-tools: Read Write Bash(gh search prs *) Bash(date *) mcp__clockify-mcp__get_current_user_profile mcp__clockify-mcp__get_summary_report
+allowed-tools: Read Write Bash(sh ~/.claude/skills/weekly/metrics.sh*) Bash(sh ~/.claude/skills/failures/errors.sh*) Bash(gh search prs *) Bash(date *) mcp__clockify-mcp__get_current_user_profile mcp__clockify-mcp__get_summary_report
 ---
 
 Transcript metrics of the last 7 days. `agent_hours` sums the active time of every session and subagent, `wall_hours` counts overlapping time once, `parallelism` is their ratio:
