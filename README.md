@@ -25,7 +25,7 @@ Claude removes sessions after 30 days. `settings.json` sets `cleanupPeriodDays` 
 
 ## Evals
 
-Each skill, CLAUDE.md and the frontend rule have a promptfoo test. Tests run `claude -p` headless in a read-only fixture.
+Each skill, CLAUDE.md and the frontend and TypeScript rules have a promptfoo test. Tests run `claude -p` headless in a read-only fixture.
 
 ```fish
 ev                  # whole suite on sonnet medium
