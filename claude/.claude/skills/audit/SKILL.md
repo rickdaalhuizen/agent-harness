@@ -5,6 +5,7 @@ argument-hint: "[path. Empty: the whole repo]"
 disable-model-invocation: true
 effort: high
 allowed-tools: Read Grep Glob Edit Write Bash(git diff *) Bash(git log *) Bash(rg *) Bash(fd *) Bash(pnpm *)
+model: opus
 ---
 
 Scope: $ARGUMENTS (empty: the whole repo)

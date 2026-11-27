@@ -4,6 +4,7 @@ description: Clarifies an idea, plan or request, then gives honest personal advi
 argument-hint: "[idea, plan, request or assumption]"
 disable-model-invocation: true
 effort: high
+model: opus
 ---
 
 Input: $ARGUMENTS

@@ -4,6 +4,7 @@ description: Creates a GitHub issue, or updates an existing one, and adds it to 
 argument-hint: "<issue description | issue number>"
 disable-model-invocation: true
 allowed-tools: Bash(gh repo view *) Bash(gh api repos/{owner}/{repo}/milestones *) Bash(gh api orgs/{owner}/issue-types *) Bash(gh project list *) Bash(gh issue view *) Bash(gh issue create *) Bash(gh issue edit *) Bash(find *)
+model: sonnet
 ---
 
 Input: $ARGUMENTS

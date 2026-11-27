@@ -242,11 +242,18 @@
         ]
       },
       {
-        "matcher": "",
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/notify.sh 'Klaar en wacht op je volgende prompt' bell"
+            "command": "~/.claude/hooks/stop-gate.sh"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/lane.sh waiting"
           }
         ]
       },
@@ -268,6 +275,26 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/notify.sh 'Gestopt door een fout' bell"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/lane.sh working"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/lane.sh end"
           }
         ]
       }

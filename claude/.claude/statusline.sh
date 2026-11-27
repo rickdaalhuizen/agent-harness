@@ -54,4 +54,18 @@ if [ "$week_pct" -ge 0 ]; then
   line+="${sep}${color}● wk ${week_pct}%${reset}"
 fi
 
+working=0 waiting=0
+for lane in "$HOME"/.claude/lanes/*; do
+  [ -f "$lane" ] || continue
+  IFS=$'\t' read -r state _ < "$lane"
+  case $state in
+    working) working=$((working + 1)) ;;
+    waiting) waiting=$((waiting + 1)) ;;
+  esac
+done
+if [ $((working + waiting)) -gt 1 ]; then
+  [ "$waiting" -gt 0 ] && color=$yellow || color=$gray
+  line+="${sep}${color}${working} working · ${waiting} waiting${reset}"
+fi
+
 printf '%s\n' "$line"

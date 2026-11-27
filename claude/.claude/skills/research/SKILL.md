@@ -5,6 +5,7 @@ argument-hint: "<question>, optionally followed by context"
 disable-model-invocation: true
 effort: high
 allowed-tools: Read Grep Glob Agent WebSearch Bash(obsidian *) mcp__context7
+model: opus
 ---
 
 Question: $ARGUMENTS (empty: ask for it).
