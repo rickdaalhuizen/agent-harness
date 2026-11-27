@@ -20,7 +20,7 @@ Base branch: $ARGUMENTS (empty: `main`).
 4. Gate. A lens whose agent returned nothing is a missing review, and a missing review looks like a clean one: report it and stop. A blocking finding that survived: list `file:line` and its scenario, and stop.
 5. PR. Stop and report when `git status --porcelain` is not empty or the branch already has an upstream (`git rev-parse --abbrev-ref @{u}` succeeds). Then:
    1. `git merge-base <base> HEAD`, then `git reset --soft <that sha>`.
-   2. One commit from `git diff --cached`, following `~/.claude/rules/git.md`.
+   2. One commit from `git diff --cached`, following `~/.claude/skills/voice/SKILL.md`.
    3. `git push -u origin HEAD`. Never force push.
-   4. The PR text follows `~/.claude/rules/git.md`. Run `gh pr create --base <base> --title "..." --body-file - <<'EOF'` with the body in the heredoc. Quote 'EOF' so the shell leaves backticks alone.
+   4. The PR text follows `~/.claude/skills/voice/SKILL.md`. Run `gh pr create --base <base> --title "..." --body-file - <<'EOF'` with the body in the heredoc. Quote 'EOF' so the shell leaves backticks alone.
 6. Report the PR URL and the non-blocking findings.

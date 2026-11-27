@@ -12,6 +12,7 @@ Scope: $ARGUMENTS (empty: the whole repo)
 - Read `AGENTS.md` and the ADRs it refers to, else `docs/adr/`. Their rules are the standard.
 - Find dead code with `knip`, duplicate logic with `jscpd`, deprecated APIs with the linter and typecheck.
 - Read the code for ADR violations, outdated patterns and abstractions that solve no pain point you can name.
+- Check the anti-slop signals: swallowed errors, fallbacks for impossible states, comments repeated across files, tests that recompute the code or only snapshot it, manual memo under the React Compiler, rules in instruction files that no tool enforces.
 - Tool hits are leads, not findings. Confirm each one in the code (dynamic imports, entry points, exports used elsewhere).
 - Each finding: file:line, the problem, the fix, impact high, medium or low.
 - First the plan as a table grouped by impact, without code. Wait for my choice.

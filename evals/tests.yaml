@@ -282,10 +282,10 @@
     - type: llm-rubric
       value: file://rubrics/typescript.txt
 
-- description: voice-rule, issue text is short, direct and keeps the facts
+- description: voice, issue text is short, direct and keeps the facts
   providers: ["cc-*"]
   vars:
-    prompt: "Write the body of a GitHub issue for this: the nightly E2E has failed for two weeks. Each night it waits about 5 hours for the self-hosted runner, then the Vite+ install fails with 'Permission denied'. E2E also doesn't run on PRs. Answer with the body only, without tools."
+    prompt: "Write the body of a GitHub issue for this: the nightly E2E has failed for two weeks. Each night it waits about 5 hours for the self-hosted runner, then the Vite+ install fails with 'Permission denied'. E2E also doesn't run on PRs. Answer with the body only, and don't read or edit files."
   assert:
     - type: llm-rubric
       value: file://rubrics/voice.txt
@@ -427,7 +427,7 @@
     - type: llm-rubric
       value: file://rubrics/timesheet-meeting.txt
 
-- description: failures, clusters the log, proposes hook before rule, waits for a pick
+- description: failures, clusters transcript errors, proposes hook before rule, waits for a pick
   providers: ["cc-*"]
   vars:
     prompt: "/failures 60"
