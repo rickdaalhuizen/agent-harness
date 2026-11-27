@@ -10,8 +10,12 @@
     "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
     "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1",
     "CLAUDE_CODE_SUBAGENT_MODEL": "claude-haiku-5-5",
+    "CLAUDE_CODE_SUBAGENT_EFFORT": "low",
+    "CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES": "1",
     "CLAUDE_CODE_FORK_SUBAGENT": "0",
     "CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION": "60",
+    "DISABLE_TELEMETRY": "1",
+    "DISABLE_ERROR_REPORTING": "1",
     "BASH_DEFAULT_TIMEOUT_MS": "600000",
     "EDITOR": "vim",
     "VISUAL": "vim"
@@ -72,7 +76,10 @@
       "ScheduleWakeup",
       "CronCreate",
       "CronDelete",
-      "CronList"
+      "CronList",
+      "SendFeedback",
+      "ShareOnboardingGuide",
+      "ListAgents"
     ],
     "ask": [
       "Bash(git push:*)",
@@ -99,6 +106,7 @@
   ],
   "disableClaudeAiConnectors": true,
   "skillOverrides": {
+    "anthropic-skills:computer-use": "user-invocable-only",
     "artifact-capabilities": "user-invocable-only",
     "artifact-design": "user-invocable-only",
     "artifact-diagramming": "user-invocable-only",
@@ -115,6 +123,7 @@
     "init": "user-invocable-only",
     "keybindings-help": "user-invocable-only",
     "loop": "user-invocable-only",
+    "modern-web-guidance": "user-invocable-only",
     "pdf": "user-invocable-only",
     "plugin-authoring": "user-invocable-only",
     "pptx": "user-invocable-only",
@@ -179,6 +188,15 @@
             "command": "~/.claude/hooks/no-suppress.sh"
           }
         ]
+      },
+      {
+        "matcher": "mcp__chrome-devtools__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/devtools-path.sh"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -199,17 +217,6 @@
             "command": "[ ! -f '/Users/rick/.claude/skills/impeccable/scripts/impeccable' ] || '/Users/rick/.claude/skills/impeccable/scripts/impeccable' hook",
             "timeout": 5,
             "statusMessage": "Checking UI changes"
-          }
-        ]
-      }
-    ],
-    "PostToolUseFailure": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/log-failure.sh"
           }
         ]
       }
@@ -318,7 +325,7 @@
       "effortLevel": "medium"
     },
     "claude-opus-5-5": {
-      "effortLevel": "medium"
+      "effortLevel": "high"
     },
     "claude-fable-5-2": {
       "effortLevel": "medium"
@@ -335,5 +342,6 @@
       "**Default / protected branches**: main"
     ]
   },
-  "description": "Impeccable design detector: immediate-tier checks after Edit/Write on UI files, full-rule deep pass on Stop."
+  "description": "Impeccable design detector: immediate-tier checks after Edit/Write on UI files, full-rule deep pass on Stop.",
+  "tui": "fullscreen"
 }

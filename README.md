@@ -51,4 +51,4 @@ Every test is a full agent session, so spend them carefully:
 
 ## Failure loop
 
-`log-failure.sh` logs every failed tool call to `~/.claude/logs/tool-failures.jsonl`. `/failures` clusters that log and proposes a hook, a test, a rule, or nothing.
+`/failures` clusters every error from the session transcripts in `~/.claude/projects` and proposes a hook, a test, a rule, or nothing. That covers failed tool calls (also the ones inside REPL scripts), hook blocks, permission denials and API errors. `skills/failures/errors.sh` does the clustering, 14 days takes about 13 seconds. Transcripts live 60 days (`cleanupPeriodDays`), so `/failures 60` is the longest window.

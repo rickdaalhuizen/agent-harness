@@ -1,7 +1,8 @@
 #!/bin/sh
-# Feeds JSON to every hook and asserts the exit code. No network, under 5 seconds.
+# Feeds JSON to every hook and transcripts to the failures script, and checks the result. No network, under 5 seconds.
 #   sh evals/hooks.test.sh
 hooks=$(cd "$(dirname "$0")/../claude/.claude/hooks" && pwd)
+skills=$(cd "$(dirname "$0")/../claude/.claude/skills" && pwd)
 fixture=$(cd "$(dirname "$0")/fixtures/invoices" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -68,9 +69,62 @@ check 'state: outside git' state.sh 0 "$(jq -cn --arg d "$tmp" '{source: "compac
 check 'state: in repo' state.sh 0 "$(jq -cn --arg d "$hooks" '{source: "compact", cwd: $d}')" _=1
 rg -q '^branch:' "$tmp/out" || { fail=$((fail + 1)); echo 'FAIL state: no branch line in output'; }
 
-# log-failure
-check 'log: appends a line' log-failure.sh 0 '{"hook_event_name":"PostToolUseFailure","cwd":"/x","tool_name":"Bash","tool_input":{"command":"false"},"error":"Exit code 1"}' HOME="$tmp"
-[ "$(wc -l < "$tmp/.claude/logs/tool-failures.jsonl")" -eq 1 ] || { fail=$((fail + 1)); echo 'FAIL log: no line written'; }
+# failures
+session="$tmp/home/.claude/projects/-x/s"
+mkdir -p "$session/subagents"
+now=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
+# call <ts> <id> <tool> <input json> <is_error> <result>
+call() {
+  jq -cn --arg ts "$1" --arg id "$2" --arg tool "$3" --argjson input "$4" --argjson err "$5" --arg out "$6" \
+    '{type: "assistant", timestamp: $ts, message: {content: [{type: "tool_use", id: $id, name: $tool, input: $input}]}},
+     {type: "user", timestamp: $ts, message: {content: [{type: "tool_result", tool_use_id: $id, is_error: $err, content: $out}]}}'
+}
+blocked='PreToolUse:Bash hook error: [~/.claude/hooks/bash-guard.sh]: Blocked: cd chained with && or ;. Run one command per call.'
+{
+  for i in 1 2 3; do
+    jq -cn --arg ts "$now" --arg i "$i" '
+      {type: "assistant", timestamp: $ts, message: {content: [
+        {type: "tool_use", id: "toolu_tsc\($i)", name: "Bash", input: {command: "pnpm -C app\($i) exec tsc"}},
+        {type: "tool_use", id: "toolu_ok\($i)", name: "Bash", input: {command: "pnpm -C app exec tsc"}}]}},
+      {type: "user", timestamp: $ts, message: {content: [
+        {type: "tool_result", tool_use_id: "toolu_tsc\($i)", is_error: true, content: "Exit code 2\nsrc/a.ts(1,1): error TS2345"},
+        {type: "tool_result", tool_use_id: "toolu_ok\($i)", is_error: false, content: "ok"}]}}'
+    call "$now" "repl_edit$i" Edit "$(jq -cn --arg f "/x/f$i.ts" '{file_path: $f, old_string: "a", new_string: "b"}')" true '<tool_use_error>String to replace not found in file.</tool_use_error>'
+    call 2020-01-01T00:00:00.000Z "toolu_old$i" Bash '{"command":"pnpm -C app exec tsc"}' true 'Exit code 9'
+    jq -cn --arg ts "$now" '{type: "assistant", isApiErrorMessage: true, timestamp: $ts, message: {content: [{type: "text", text: "API Error: Your computer went to sleep mid-response. The response above may be incomplete."}]}}'
+  done
+  call "$now" toolu_read1 Read '{"file_path":"/x/a"}' true 'File does not exist.'
+  call "$now" toolu_read2 Read '{"file_path":"/x/b"}' true 'File does not exist.'
+} > "$session.jsonl"
+{
+  call "$now" toolu_cd1 Bash '{"command":"cd /x && ls"}' true "Permission denied for Bash: $blocked"
+  call "$now" repl_cd2 Bash '{"command":"cd /y; ls"}' true "$blocked"
+  call "$now" repl_cd3 Bash '{"command":"cd /z && pnpm test"}' true "$blocked"
+} > "$session/subagents/agent-a.jsonl"
+HOME="$tmp/home" sh "$skills/failures/errors.sh" > "$tmp/clusters" 2>"$tmp/err"
+got=$(jq -c -s 'map({tool, count}) | sort_by(.tool)' "$tmp/clusters")
+want='[{"tool":"Bash","count":3},{"tool":"Bash","count":3},{"tool":"Edit","count":3},{"tool":"api","count":3}]'
+if [ "$got" = "$want" ]; then
+  pass=$((pass + 1))
+else
+  fail=$((fail + 1))
+  echo "FAIL failures: clusters $got, expected $want"
+  awk 'NR <= 3 { print "  " $0 }' "$tmp/err"
+fi
+if jq -e -s 'any(.err | contains("bash-guard.sh"))' "$tmp/clusters" >/dev/null; then
+  pass=$((pass + 1))
+else
+  fail=$((fail + 1))
+  echo 'FAIL failures: no cluster names the blocking hook'
+fi
+
+# devtools-path
+devtools_json() { jq -cn --arg f "$1" '{tool_name: "mcp__chrome-devtools__performance_start_trace", tool_input: {pageId: 1, filePath: $f}}'; }
+check 'devtools: file in /tmp' devtools-path.sh 2 "$(devtools_json /tmp/claude-perf/trace.json)" CLAUDE_PROJECT_DIR=/x/app
+check 'devtools: sibling dir with same prefix' devtools-path.sh 2 "$(devtools_json /x/app-2/trace.json)" CLAUDE_PROJECT_DIR=/x/app
+check 'devtools: file in project' devtools-path.sh 0 "$(devtools_json /x/app/node_modules/.cache/trace.json)" CLAUDE_PROJECT_DIR=/x/app
+check 'devtools: relative file' devtools-path.sh 0 "$(devtools_json trace.json)" CLAUDE_PROJECT_DIR=/x/app
+check 'devtools: no file' devtools-path.sh 0 '{"tool_input":{"pageId":1}}' CLAUDE_PROJECT_DIR=/x/app
 
 edit_json() { jq -cn --arg o "$1" --arg n "$2" '{tool_name: "Edit", tool_input: {file_path: "/x/a.ts", old_string: $o, new_string: $n}}'; }
 write_json() { jq -cn --arg f "$1" --arg c "$2" '{tool_name: "Write", tool_input: {file_path: $f, content: $c}}'; }
