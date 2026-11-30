@@ -1,6 +1,29 @@
 {
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
+    "local": {
+      "name": "local (llama.cpp)",
+      "baseUrl": "http://127.0.0.1:8081/v1",
+      "api": "openai-completions",
+      "apiKey": "local",
+      "models": [
+        {
+          "id": "qwen2.5-coder-14b",
+          "name": "Qwen2.5 Coder 14B (local)",
+          "reasoning": false,
+          "contextWindow": 32768,
+          "maxTokens": 8192,
+          "samplingParams": {
+            "temperature": 0.7,
+            "top_p": 0.8,
+            "top_k": 20,
+            "min_p": 0.0,
+            "presence_penalty": 1.5,
+            "repetition_penalty": 1.0
+          }
+        }
+      ]
+    },
     "ninfer": {
       "name": "ninfer (workstation)",
       "baseUrl": "https://ninfer.fluxbase.be/v1",
