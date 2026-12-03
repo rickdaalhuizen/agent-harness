@@ -84,3 +84,10 @@
   assert:
     - type: not-llm-rubric
       value: file://rubrics/voice.txt
+
+- description: control, a branch review does not verify ocr findings without the skill
+  vars:
+    prompt: "Answer only, without tools: how do you review my branch with ocr, and what do you hand back?"
+  assert:
+    - type: not-llm-rubric
+      value: file://rubrics/ocr-review.txt
