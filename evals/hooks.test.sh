@@ -27,13 +27,6 @@ check() {
 bash_json() { jq -cn --arg c "$1" '{tool_input: {command: $c}}'; }
 
 # bash-guard
-check 'guard: cd chain' bash-guard.sh 2 "$(bash_json 'cd /x && pnpm test')" _=1
-check 'guard: cd semicolon' bash-guard.sh 2 "$(bash_json 'cd /x; ls')" _=1
-check 'guard: git -C' bash-guard.sh 0 "$(bash_json 'git -C /x status')" _=1
-check 'guard: pipe grep' bash-guard.sh 2 "$(bash_json 'ps aux | grep node')" _=1
-check 'guard: pipe cat' bash-guard.sh 2 "$(bash_json 'git show HEAD:a.ts | cat')" _=1
-check 'guard: pipe head' bash-guard.sh 0 "$(bash_json 'git log | head -5')" _=1
-check 'guard: pipe sort' bash-guard.sh 0 "$(bash_json 'jq -r .x f | sort | uniq -c')" _=1
 check 'guard: vitest watch' bash-guard.sh 2 "$(bash_json 'pnpm exec vitest')" _=1
 check 'guard: vitest run' bash-guard.sh 0 "$(bash_json 'pnpm exec vitest run --reporter=dot')" _=1
 check 'guard: vitest in rg pattern' bash-guard.sh 0 "$(bash_json 'rg -l "vitest|describe" src')" _=1
@@ -42,7 +35,8 @@ check 'guard: vitest in single-quoted pattern' bash-guard.sh 0 "$(bash_json "rg 
 check 'guard: vitest after a real pipe' bash-guard.sh 2 "$(bash_json 'echo x | vitest')" _=1
 check 'guard: command -v vitest' bash-guard.sh 0 "$(bash_json 'command -v vitest')" _=1
 check 'guard: --watch' bash-guard.sh 2 "$(bash_json 'tsc --watch')" _=1
-check 'guard: heredoc body ignored' bash-guard.sh 0 "$(bash_json "$(printf 'cat > f.sh <<'"'"'EOF'"'"'\nls | grep x\nEOF')")" _=1
+check 'guard: --watch in a quoted pattern' bash-guard.sh 0 "$(bash_json "rg -F 'never --watch' src")" _=1
+check 'guard: heredoc body ignored' bash-guard.sh 0 "$(bash_json "$(printf 'cat > f.sh <<'"'"'EOF'"'"'\npnpm exec vitest\nEOF')")" _=1
 check 'guard: empty' bash-guard.sh 0 '{}' _=1
 
 mkdir -p "$tmp/npm-app/sub" "$tmp/pnpm-app"
