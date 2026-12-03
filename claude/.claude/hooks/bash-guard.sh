@@ -20,14 +20,6 @@ block() {
   exit 2
 }
 
-if printf '%s' "$cmd" | rg -q '(^|[;&|]\s*)cd\s+\S+\s*(&&|;)'; then
-  block "Blocked: cd chained with && or ;. Run one command per call: git -C <dir>, pnpm -C <dir> <script> for a package.json script, pnpm -C <dir> exec <bin> for a binary in node_modules/.bin."
-fi
-
-if printf '%s' "$cmd" | rg -q '\|\s*(grep|cat)\b'; then
-  block "Blocked: pipe into grep or cat. Use rg, the Read tool, or write long output to a file in the scratchpad and rg in it."
-fi
-
 # A quoted string is an argument, so a pipe character inside an rg or fd pattern is not a pipe.
 unquoted=$(printf '%s\n' "$cmd" | rg --passthru -r '' -e "'[^']*'" -e '"[^"]*"')
 
@@ -46,7 +38,7 @@ if printf '%s' "$unquoted" | rg -q '(^|[;&|(]\s*)pnpm\b'; then
   done
 fi
 
-if printf '%s' "$cmd" | rg -q -- '--watch\b'; then
+if printf '%s' "$unquoted" | rg -q -- '--watch\b'; then
   block "Blocked: --watch never exits. Run the one-shot variant."
 fi
 

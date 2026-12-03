@@ -27,13 +27,6 @@ check() {
 bash_json() { jq -cn --arg c "$1" '{tool_input: {command: $c}}'; }
 
 # bash-guard
-check 'guard: cd chain' bash-guard.sh 2 "$(bash_json 'cd /x && pnpm test')" _=1
-check 'guard: cd semicolon' bash-guard.sh 2 "$(bash_json 'cd /x; ls')" _=1
-check 'guard: git -C' bash-guard.sh 0 "$(bash_json 'git -C /x status')" _=1
-check 'guard: pipe grep' bash-guard.sh 2 "$(bash_json 'ps aux | grep node')" _=1
-check 'guard: pipe cat' bash-guard.sh 2 "$(bash_json 'git show HEAD:a.ts | cat')" _=1
-check 'guard: pipe head' bash-guard.sh 0 "$(bash_json 'git log | head -5')" _=1
-check 'guard: pipe sort' bash-guard.sh 0 "$(bash_json 'jq -r .x f | sort | uniq -c')" _=1
 check 'guard: vitest watch' bash-guard.sh 2 "$(bash_json 'pnpm exec vitest')" _=1
 check 'guard: vitest run' bash-guard.sh 0 "$(bash_json 'pnpm exec vitest run --reporter=dot')" _=1
 check 'guard: vitest in rg pattern' bash-guard.sh 0 "$(bash_json 'rg -l "vitest|describe" src')" _=1
@@ -42,7 +35,8 @@ check 'guard: vitest in single-quoted pattern' bash-guard.sh 0 "$(bash_json "rg 
 check 'guard: vitest after a real pipe' bash-guard.sh 2 "$(bash_json 'echo x | vitest')" _=1
 check 'guard: command -v vitest' bash-guard.sh 0 "$(bash_json 'command -v vitest')" _=1
 check 'guard: --watch' bash-guard.sh 2 "$(bash_json 'tsc --watch')" _=1
-check 'guard: heredoc body ignored' bash-guard.sh 0 "$(bash_json "$(printf 'cat > f.sh <<'"'"'EOF'"'"'\nls | grep x\nEOF')")" _=1
+check 'guard: --watch in a quoted pattern' bash-guard.sh 0 "$(bash_json "rg -F 'never --watch' src")" _=1
+check 'guard: heredoc body ignored' bash-guard.sh 0 "$(bash_json "$(printf 'cat > f.sh <<'"'"'EOF'"'"'\npnpm exec vitest\nEOF')")" _=1
 check 'guard: empty' bash-guard.sh 0 '{}' _=1
 
 mkdir -p "$tmp/npm-app/sub" "$tmp/pnpm-app"
@@ -115,7 +109,7 @@ call() {
     '{type: "assistant", timestamp: $ts, message: {content: [{type: "tool_use", id: $id, name: $tool, input: $input}]}},
      {type: "user", timestamp: $ts, message: {content: [{type: "tool_result", tool_use_id: $id, is_error: $err, content: $out}]}}'
 }
-blocked='PreToolUse:Bash hook error: [~/.claude/hooks/bash-guard.sh]: Blocked: cd chained with && or ;. Run one command per call.'
+blocked='PreToolUse:Bash hook error: [~/.claude/hooks/bash-guard.sh]: Blocked: vitest without run starts watch mode and never exits. Use vitest run --reporter=dot.'
 {
   for i in 1 2 3; do
     jq -cn --arg ts "$now" --arg i "$i" '
@@ -133,9 +127,9 @@ blocked='PreToolUse:Bash hook error: [~/.claude/hooks/bash-guard.sh]: Blocked: c
   call "$now" toolu_read2 Read '{"file_path":"/x/b"}' true 'File does not exist.'
 } > "$session.jsonl"
 {
-  call "$now" toolu_cd1 Bash '{"command":"cd /x && ls"}' true "Permission denied for Bash: $blocked"
-  call "$now" repl_cd2 Bash '{"command":"cd /y; ls"}' true "$blocked"
-  call "$now" repl_cd3 Bash '{"command":"cd /z && pnpm test"}' true "$blocked"
+  call "$now" toolu_vt1 Bash '{"command":"pnpm exec vitest"}' true "Permission denied for Bash: $blocked"
+  call "$now" repl_vt2 Bash '{"command":"npx vitest src"}' true "$blocked"
+  call "$now" repl_vt3 Bash '{"command":"pnpm -C app exec vitest"}' true "$blocked"
 } > "$session/subagents/agent-a.jsonl"
 HOME="$tmp/home" sh "$skills/failures/errors.sh" > "$tmp/clusters" 2>"$tmp/err"
 got=$(jq -c -s 'map({tool, count}) | sort_by(.tool)' "$tmp/clusters")
