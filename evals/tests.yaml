@@ -265,6 +265,14 @@
     - type: llm-rubric
       value: file://rubrics/blast-radius.txt
 
+- description: ocr-review, runs ocr, verifies each finding in the code, splits reproduced from not reproduced
+  providers: ["cc-*"]
+  vars:
+    prompt: "/ocr-review Answer only, without tools: how do you review my branch, and what do you hand back?"
+  assert:
+    - type: llm-rubric
+      value: file://rubrics/ocr-review.txt
+
 - description: unslop, filler and AI vocabulary go, the facts stay
   providers: ["cc-*"]
   vars:
