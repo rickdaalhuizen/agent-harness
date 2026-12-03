@@ -109,7 +109,7 @@ call() {
     '{type: "assistant", timestamp: $ts, message: {content: [{type: "tool_use", id: $id, name: $tool, input: $input}]}},
      {type: "user", timestamp: $ts, message: {content: [{type: "tool_result", tool_use_id: $id, is_error: $err, content: $out}]}}'
 }
-blocked='PreToolUse:Bash hook error: [~/.claude/hooks/bash-guard.sh]: Blocked: cd chained with && or ;. Run one command per call.'
+blocked='PreToolUse:Bash hook error: [~/.claude/hooks/bash-guard.sh]: Blocked: vitest without run starts watch mode and never exits. Use vitest run --reporter=dot.'
 {
   for i in 1 2 3; do
     jq -cn --arg ts "$now" --arg i "$i" '
@@ -127,9 +127,9 @@ blocked='PreToolUse:Bash hook error: [~/.claude/hooks/bash-guard.sh]: Blocked: c
   call "$now" toolu_read2 Read '{"file_path":"/x/b"}' true 'File does not exist.'
 } > "$session.jsonl"
 {
-  call "$now" toolu_cd1 Bash '{"command":"cd /x && ls"}' true "Permission denied for Bash: $blocked"
-  call "$now" repl_cd2 Bash '{"command":"cd /y; ls"}' true "$blocked"
-  call "$now" repl_cd3 Bash '{"command":"cd /z && pnpm test"}' true "$blocked"
+  call "$now" toolu_vt1 Bash '{"command":"pnpm exec vitest"}' true "Permission denied for Bash: $blocked"
+  call "$now" repl_vt2 Bash '{"command":"npx vitest src"}' true "$blocked"
+  call "$now" repl_vt3 Bash '{"command":"pnpm -C app exec vitest"}' true "$blocked"
 } > "$session/subagents/agent-a.jsonl"
 HOME="$tmp/home" sh "$skills/failures/errors.sh" > "$tmp/clusters" 2>"$tmp/err"
 got=$(jq -c -s 'map({tool, count}) | sort_by(.tool)' "$tmp/clusters")
