@@ -55,7 +55,7 @@ Every test is a full agent session, so spend them carefully:
 
 ## Stop gate
 
-`hooks/stop-gate.sh` blocks the end of a turn once when a file other than Markdown changed after the last passing check of that turn: a test, lint, type check, build, verify or the `qa` agent. Claude then runs the check or says which check it did not run. The second stop goes through (`stop_hook_active`). A REPL script that edits and runs the check counts as checked, and its result is not read, so a failing check inside a REPL script passes the gate.
+`hooks/stop-gate.sh` blocks the end of a turn once when a file other than Markdown in the session's git repo changed during the turn after the last passing check of that turn: a test, lint, type check, build, verify or the `qa` agent. The file's mtime against the time the check finished decides, so a write outside the repo, edits undone with `git restore` and a format by a Stop hook after the last transcript line don't block. Claude then runs the check or says which check it did not run. The second stop goes through (`stop_hook_active`). A REPL check passes when its script settles without an error, so a script that swallows a failing exit code with `.nothrow()` still passes.
 
 ## Lanes
 
