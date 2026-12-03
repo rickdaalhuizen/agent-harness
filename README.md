@@ -27,7 +27,7 @@ Claude removes sessions after 30 days. `settings.json` sets `cleanupPeriodDays` 
 
 `ocr` ([open-code-review](https://github.com/alibaba/open-code-review), installed globally) reviews a diff with Qwen on ninfer. `fish/.config/fish/conf.d/ocr.fish` sets `OCR_LLM_*` and sends the Cloudflare Access headers from `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`. A provider in `~/.opencodereview/config.json` wins over these variables, and `OCR_LLM_EXTRA_HEADERS` goes to every provider, `--provider` included.
 
-`ocr review --from main` reviews the branch, `ocr review` the working tree. A 2-file commit took 1m38s and 178k tokens. `/ocr-review [branch|sha]` runs it from Claude Code and reports only the findings Claude reproduces in the code.
+`ocr review --from main` reviews the branch, `ocr review` the working tree. A 2-file commit took 1m38s and 178k tokens. `/ocr-review [branch|sha]` runs it from Claude Code through `fish -c`, so it also works in a session started from Claude.app, and reports only the findings Claude reproduces in the code.
 
 ## Evals
 
