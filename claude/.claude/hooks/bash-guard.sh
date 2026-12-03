@@ -1,6 +1,8 @@
 #!/bin/sh
 # PreToolUse guard for Bash. Exit 2 blocks the call and hands stderr to Claude as the reason.
-cmd=$(jq -r '.tool_input.command // empty')
+input=$(cat)
+cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
+cwd=$(printf '%s' "$input" | jq -r '.cwd // empty')
 [ -n "$cmd" ] || exit 0
 
 # Heredoc bodies are data, not commands: strip them before matching.
@@ -31,6 +33,17 @@ unquoted=$(printf '%s\n' "$cmd" | rg --passthru -r '' -e "'[^']*'" -e '"[^"]*"')
 
 if printf '%s' "$unquoted" | rg -q '(^|[;&|(]\s*|\b(exec|dlx|npx|bunx|pnpm|yarn|run)\s+|/\.bin/)vitest\b' && ! printf '%s' "$unquoted" | rg -q '\bvitest\s+run\b'; then
   block "Blocked: vitest without run starts watch mode and never exits. Use vitest run --reporter=dot."
+fi
+
+if printf '%s' "$unquoted" | rg -q '(^|[;&|(]\s*)pnpm\b'; then
+  dir=$(printf '%s' "$cmd" | rg -o -r '$1' '\bpnpm\s+-C\s+(\S+)' | head -n 1 | tr -d "'\"")
+  dir=${dir:-$cwd}
+  case $dir in /*) ;; *) dir="$cwd/$dir" ;; esac
+  while [ "$dir" != / ]; do
+    [ -f "$dir/pnpm-lock.yaml" ] && break
+    [ -f "$dir/package-lock.json" ] && block "Blocked: $dir has package-lock.json, so the project uses npm. Run npm, not pnpm."
+    dir=$(dirname "$dir")
+  done
 fi
 
 if printf '%s' "$cmd" | rg -q -- '--watch\b'; then

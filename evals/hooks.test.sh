@@ -45,6 +45,17 @@ check 'guard: --watch' bash-guard.sh 2 "$(bash_json 'tsc --watch')" _=1
 check 'guard: heredoc body ignored' bash-guard.sh 0 "$(bash_json "$(printf 'cat > f.sh <<'"'"'EOF'"'"'\nls | grep x\nEOF')")" _=1
 check 'guard: empty' bash-guard.sh 0 '{}' _=1
 
+mkdir -p "$tmp/npm-app/sub" "$tmp/pnpm-app"
+: > "$tmp/npm-app/package-lock.json"
+: > "$tmp/pnpm-app/pnpm-lock.yaml"
+guard_in() { jq -cn --arg c "$2" --arg d "$1" '{cwd: $d, tool_input: {command: $c}}'; }
+check 'guard: pnpm in an npm project' bash-guard.sh 2 "$(guard_in "$tmp/npm-app" 'pnpm install')" _=1
+check 'guard: pnpm -C into an npm project' bash-guard.sh 2 "$(guard_in "$tmp/pnpm-app" "pnpm -C $tmp/npm-app/sub test")" _=1
+check 'guard: pnpm in a subdirectory of an npm project' bash-guard.sh 2 "$(guard_in "$tmp/npm-app/sub" 'pnpm exec tsc')" _=1
+check 'guard: pnpm in a pnpm project' bash-guard.sh 0 "$(guard_in "$tmp/pnpm-app" 'pnpm install')" _=1
+check 'guard: npm in an npm project' bash-guard.sh 0 "$(guard_in "$tmp/npm-app" 'npm ci')" _=1
+check 'guard: pnpm as a search word' bash-guard.sh 0 "$(guard_in "$tmp/npm-app" 'rg -l pnpm src')" _=1
+
 # linter
 edit_json() { jq -cn --arg f "$1" '{hook_event_name: "PostToolUse", session_id: "t", tool_input: {file_path: $f}}'; }
 stop_json='{"hook_event_name": "Stop", "session_id": "t"}'
@@ -144,31 +155,62 @@ else
 fi
 
 # stop-gate
-prompt() { jq -cn --arg t "$1" '{type: "user", message: {content: $t}}'; }
-use() { jq -cn --arg id "$1" --arg n "$2" --argjson i "$3" '{type: "assistant", message: {content: [{type: "tool_use", id: $id, name: $n, input: $i}]}}'; }
-result() { jq -cn --arg id "$1" --argjson e "$2" '{type: "user", message: {content: [{type: "tool_result", tool_use_id: $id, is_error: $e, content: "x"}]}}'; }
+repo="$tmp/repo"
+git init -q "$repo"
+printf 'a\n' > "$repo/a.ts"
+printf 'a\n' > "$repo/README.md"
+git -C "$repo" add .
+git -C "$repo" -c user.name=t -c user.email=t@t commit -q --no-verify -m init
+clean() { git -C "$repo" checkout -q -- .; git -C "$repo" clean -qfd; }
+change() { clean; printf 'b\n' > "$repo/$1"; }
+# Offsets are seconds from now, so a file changed by the test sits at offset 0.
+at() { jq -nr --argjson o "$1" '(now + $o | floor | todate | .[0:19]) + ".000Z"'; }
+prompt() { jq -cn --arg ts "$(at "$1")" '{type: "user", timestamp: $ts, message: {content: "go"}}'; }
+use() { jq -cn --arg ts "$(at "$1")" --arg id "$2" --arg n "$3" --argjson i "$4" '{type: "assistant", timestamp: $ts, message: {content: [{type: "tool_use", id: $id, name: $n, input: $i}]}}'; }
+result() { jq -cn --arg ts "$(at "$1")" --arg id "$2" --argjson e "$3" --arg c "$4" '{type: "user", timestamp: $ts, message: {content: [{type: "tool_result", tool_use_id: $id, is_error: $e, content: $c}]}}'; }
+# repl_event <offset> <eval> <result|error>
+repl_event() {
+  jq -cn --arg ts "$(at "$1")" --arg n "$2" --arg tag "$3" \
+    '{type: "user", timestamp: $ts, message: {content: [{type: "tool_result", tool_use_id: "poll", content: "<system>nonces: n1</system>\n<event nonce=\"n1\" kind=\"repl-eval\" at=\"\($ts)\" eval=\"\($n)\" ms=\"9\" status=\"settled\">\n<\($tag)>x</\($tag)>\n</event>"}]}}'
+}
+reply() { jq -cn --arg ts "$(at "$1")" '{type: "assistant", timestamp: $ts, message: {content: [{type: "text", text: "done"}]}}'; }
 # gate <name> <expected exit> <stop_hook_active> <transcript line>...
 gate() {
   name=$1; want=$2; active=$3; shift 3
   printf '%s\n' "$@" > "$tmp/transcript.jsonl"
-  check "$name" stop-gate.sh "$want" "$(jq -cn --arg p "$tmp/transcript.jsonl" --argjson a "$active" '{transcript_path: $p, stop_hook_active: $a}')" _=1
+  check "$name" stop-gate.sh "$want" "$(jq -cn --arg p "$tmp/transcript.jsonl" --arg d "$repo" --argjson a "$active" '{transcript_path: $p, cwd: $d, stop_hook_active: $a}')" _=1
 }
-ts_edit='{"file_path":"/x/a.ts","old_string":"a","new_string":"b"}'
-md_edit='{"file_path":"/x/README.md","old_string":"a","new_string":"b"}'
+ts_edit=$(jq -cn --arg f "$repo/a.ts" '{file_path: $f, old_string: "a", new_string: "b"}')
+tmp_write=$(jq -cn --arg f "$tmp/msg.txt" '{file_path: $f, content: "fix: x"}')
 test_run='{"command":"pnpm -C /x test"}'
-repl_edit_test=$(jq -cn '{code: "await edit(\"/x/a.ts\", \"a\", \"b\");\nawait $`pnpm -C /x test`;"}')
-repl_edit=$(jq -cn '{code: "await write(\"/x/a.ts\", \"b\");"}')
-gate 'gate: edit then passing check' 0 false "$(prompt go)" "$(use e1 Edit "$ts_edit")" "$(result e1 false)" "$(use c1 Bash "$test_run")" "$(result c1 false)"
-gate 'gate: edit after the check' 2 false "$(prompt go)" "$(use c1 Bash "$test_run")" "$(result c1 false)" "$(use e1 Edit "$ts_edit")" "$(result e1 false)"
-gate 'gate: second stop is let through' 0 true "$(prompt go)" "$(use c1 Bash "$test_run")" "$(result c1 false)" "$(use e1 Edit "$ts_edit")" "$(result e1 false)"
-gate 'gate: failing check' 2 false "$(prompt go)" "$(use e1 Edit "$ts_edit")" "$(result e1 false)" "$(use c1 Bash "$test_run")" "$(result c1 true)"
-gate 'gate: markdown edit only' 0 false "$(prompt go)" "$(use e1 Edit "$md_edit")" "$(result e1 false)"
-gate 'gate: failed edit changed nothing' 0 false "$(prompt go)" "$(use e1 Edit "$ts_edit")" "$(result e1 true)"
-gate 'gate: edit in an earlier turn' 0 false "$(prompt go)" "$(use e1 Edit "$ts_edit")" "$(result e1 false)" "$(prompt 'what changed?')"
-gate 'gate: REPL edit and check in one script' 0 false "$(prompt go)" "$(use r1 REPL "$repl_edit_test")" "$(result r1 false)"
-gate 'gate: REPL edit without check' 2 false "$(prompt go)" "$(use r1 REPL "$repl_edit")" "$(result r1 false)"
-gate 'gate: qa agent after edit' 0 false "$(prompt go)" "$(use e1 Write "$ts_edit")" "$(result e1 false)" "$(use q1 Agent '{"subagent_type":"qa","prompt":"check"}')" "$(result q1 false)"
+repl_edit_test=$(jq -cn '([96] | implode) as $b | {code: "await edit(\"a.ts\", \"a\", \"b\");\nawait $\($b)pnpm test\($b);"}')
+repl_edit=$(jq -cn '{code: "await write(\"a.ts\", \"b\");"}')
+glob_search='{"command":"rg -l --glob \"*.test.*\" shadow src"}'
+md_edit=$(jq -cn --arg f "$repo/README.md" '{file_path: $f, old_string: "a", new_string: "b"}')
+change a.ts
+gate 'gate: edit then passing check' 0 false "$(prompt -60)" "$(use -40 e1 Edit "$ts_edit")" "$(result -40 e1 false)" "$(use 4 c1 Bash "$test_run")" "$(result 5 c1 false)" "$(reply 10)"
+gate 'gate: edit after the check' 2 false "$(prompt -60)" "$(use -31 c1 Bash "$test_run")" "$(result -30 c1 false)" "$(use 0 e1 Edit "$ts_edit")" "$(result 0 e1 false)" "$(reply 10)"
+gate 'gate: second stop is let through' 0 true "$(prompt -60)" "$(use -31 c1 Bash "$test_run")" "$(result -30 c1 false)" "$(use 0 e1 Edit "$ts_edit")" "$(result 0 e1 false)" "$(reply 10)"
+gate 'gate: failing check' 2 false "$(prompt -60)" "$(use -40 e1 Edit "$ts_edit")" "$(result -40 e1 false)" "$(use 4 c1 Bash "$test_run")" "$(result 5 c1 true)" "$(reply 10)"
+gate 'gate: a search for test files is not a check' 2 false "$(prompt -60)" "$(use 0 e1 Edit "$ts_edit")" "$(result 0 e1 false)" "$(use 4 s1 Bash "$glob_search")" "$(result 5 s1 false)" "$(reply 10)"
+gate 'gate: qa agent after edit' 0 false "$(prompt -60)" "$(use 0 e1 Edit "$ts_edit")" "$(result 0 e1 false)" "$(use 4 q1 Agent '{"subagent_type":"qa","prompt":"check"}')" "$(result 5 q1 false)" "$(reply 10)"
+gate 'gate: change from an earlier turn' 0 false "$(prompt 2)" "$(reply 10)"
+gate 'gate: file changed after the last transcript line, by a stop hook' 0 false "$(prompt -60)" "$(use -31 c1 Bash "$test_run")" "$(result -30 c1 false)" "$(reply -10)"
+gate 'gate: REPL edit and check in one script that passed' 0 false "$(prompt -60)" "$(use -1 r1 REPL "$repl_edit_test")" "$(result -1 r1 false '(dispatched #7)')" "$(repl_event 5 7 result)" "$(reply 10)"
+gate 'gate: REPL check that threw' 2 false "$(prompt -60)" "$(use -1 r1 REPL "$repl_edit_test")" "$(result -1 r1 false '(dispatched #7)')" "$(repl_event 5 7 error)" "$(reply 10)"
+gate 'gate: REPL check still running' 2 false "$(prompt -60)" "$(use -1 r1 REPL "$repl_edit_test")" "$(result -1 r1 false '(dispatched #7)')" "$(reply 10)"
+gate 'gate: REPL check run inline' 0 false "$(prompt -60)" "$(use 4 r1 REPL "$repl_edit_test")" "$(result 5 r1 false 'ok')" "$(reply 10)"
+gate 'gate: REPL edit without check' 2 false "$(prompt -60)" "$(use 0 r1 REPL "$repl_edit")" "$(result 0 r1 false '(dispatched #7)')" "$(repl_event 1 7 result)" "$(reply 10)"
+gate 'gate: write outside the repo after the check' 0 false "$(prompt -60)" "$(use 4 c1 Bash "$test_run")" "$(result 5 c1 false)" "$(use 6 w1 Write "$tmp_write")" "$(result 6 w1 false)" "$(reply 10)"
+change README.md
+gate 'gate: markdown change only' 0 false "$(prompt -60)" "$(use 0 e1 Edit "$md_edit")" "$(result 0 e1 false)" "$(reply 10)"
+change b.ts
+gate 'gate: new file without check' 2 false "$(prompt -60)" "$(use 0 w1 Write "$ts_edit")" "$(result 0 w1 false)" "$(reply 10)"
+clean
+gate 'gate: edits undone with git restore' 0 false "$(prompt -60)" "$(use -40 e1 Edit "$ts_edit")" "$(result -40 e1 false)" "$(use -1 g1 Bash '{"command":"git restore ."}')" "$(result 0 g1 false)" "$(reply 10)"
 check 'gate: no transcript' stop-gate.sh 0 '{"transcript_path":"/nonexistent.jsonl"}' _=1
+printf '%s\n' "$(prompt -60)" > "$tmp/transcript.jsonl"
+check 'gate: outside a git repo' stop-gate.sh 0 "$(jq -cn --arg p "$tmp/transcript.jsonl" --arg d "$tmp/home" '{transcript_path: $p, cwd: $d}')" _=1
 
 # expect <name> <command...>: passes when the command exits 0
 expect() {

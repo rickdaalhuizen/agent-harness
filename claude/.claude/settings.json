@@ -377,9 +377,9 @@
   "autoMode": {
     "environment": [
       "$defaults",
-      "**Primary use of Claude Code**: software development (personal dotfiles/config repo — ~/.claude)",
-      "**Trusted repo**: /Users/rick/.claude, remote git.sr.ht:~rickdaalhuizen/claude",
-      "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise, or a visibility check in the transcript shows public (sr.ht personal repos default private)",
+      "**Primary use of Claude Code**: software development, work repos under ~/Code/Flux and personal repos under ~/Code/Rick",
+      "**Trusted repos**: git repos under ~/Code/Flux with remotes on github.com/FluxBelgium, and under ~/Code/Rick with remotes on github.com/rickdaalhuizen",
+      "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise, or a visibility check in the transcript shows public",
       "**Default / protected branches**: main"
     ]
   },

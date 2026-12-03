@@ -18,7 +18,8 @@ Defaults. A project that pins a version or tool (`engines`, `.nvmrc`, lockfile, 
 ## Output
 - E2E (Playwright) once, at the end of a task, never in the edit loop: unit tests while working. A visual check goes through the browser MCP already open, not an E2E run.
 - Search: `rg -l` or `rg -c` first, then read a line range.
-- No Read of a file you just edited or already read unchanged: a repeat Read returns the whole file again.- Long output (build, logs): write it to a file in the scratchpad and `rg` in it.
+- No Read of a file you just edited or already read unchanged: a repeat Read returns the whole file again.
+- Long output (build, logs): write it to a file in the scratchpad and `rg` in it.
 
 ## CLI tools
 - `rg`, `fd`, `jq` and `ast-grep run -p '<pattern>' -l <lang>` instead of `grep`/`find`/`sed`. With `ast-grep --rewrite` run without `-U` first (dry run) and show the result.
