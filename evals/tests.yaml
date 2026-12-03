@@ -342,6 +342,22 @@
     - type: llm-rubric
       value: file://rubrics/pr.txt
 
+- description: weekly, metrics and clockify hours against baseline and last week, fixes left to /failures
+  providers: ["cc-*"]
+  vars:
+    prompt: "/weekly Answer only, without tools: which numbers do you report, where does each come from, and what do you do with the error clusters?"
+  assert:
+    - type: llm-rubric
+      value: file://rubrics/weekly.txt
+
+- description: lanes, at most 3 worktree lanes from issues with checkable criteria, best of 3 keeps the passing run with the smallest diff
+  providers: ["cc-*"]
+  vars:
+    prompt: "/lanes Answer only, without tools: how do you run issues 12, 14, 15 and 18 in parallel, and how does best of 3 pick a winner?"
+  assert:
+    - type: llm-rubric
+      value: file://rubrics/lanes.txt
+
 # pr-skill exec: the skill actually runs on a committed buggy branch; the review must catch the planted bug
 # Expensive: one full /pr run with its subagents, pinned to a single provider on purpose.
 - description: pr-skill-exec, the planted sort bug is caught before the PR

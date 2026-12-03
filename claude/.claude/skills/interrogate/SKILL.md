@@ -5,6 +5,7 @@ argument-hint: "[scope, default: the branch diff]"
 disable-model-invocation: true
 effort: high
 allowed-tools: Read Grep Glob Agent Bash(git diff *) Bash(git log *) Bash(git merge-base *) Bash(git status *)
+model: opus
 ---
 
 Scope: $ARGUMENTS (empty: the diff from `git merge-base main HEAD`, plus uncommitted changes).

@@ -5,6 +5,7 @@ argument-hint: "[change: PR, branch or symbol]"
 disable-model-invocation: true
 effort: high
 allowed-tools: Read Grep Glob Bash(git diff *) Bash(git log *) Bash(git show *) Bash(rg *) Bash(fd *) Bash(pnpm *)
+model: opus
 ---
 
 Change: $ARGUMENTS (empty: the branch diff against `main`).

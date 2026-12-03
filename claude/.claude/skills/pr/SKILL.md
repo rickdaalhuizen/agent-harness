@@ -5,6 +5,7 @@ argument-hint: "[base branch, default main]"
 disable-model-invocation: true
 effort: high
 allowed-tools: Read Grep Glob Agent Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git merge-base *) Bash(git rev-parse *) Bash(git reset --soft *) Bash(git commit *) Bash(gh pr create *)
+model: opus
 ---
 
 Base branch: $ARGUMENTS (empty: `main`).

@@ -19,11 +19,11 @@ block() {
 }
 
 if printf '%s' "$cmd" | rg -q '(^|[;&|]\s*)cd\s+\S+\s*(&&|;)'; then
-  block "Blocked: cd chained with && or ;. Run one command per call and use git -C <dir> or pnpm -C <dir> instead."
+  block "Blocked: cd chained with && or ;. Run one command per call: git -C <dir>, pnpm -C <dir> <script> for a package.json script, pnpm -C <dir> exec <bin> for a binary in node_modules/.bin."
 fi
 
-if printf '%s' "$cmd" | rg -q '\|\s*(grep|cat|head)\b'; then
-  block "Blocked: pipe into grep, cat or head. Use rg, the Read tool, or write long output to a file in the scratchpad and rg in it."
+if printf '%s' "$cmd" | rg -q '\|\s*(grep|cat)\b'; then
+  block "Blocked: pipe into grep or cat. Use rg, the Read tool, or write long output to a file in the scratchpad and rg in it."
 fi
 
 # A quoted string is an argument, so a pipe character inside an rg or fd pattern is not a pipe.

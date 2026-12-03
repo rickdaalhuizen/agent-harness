@@ -8,4 +8,4 @@
 
 ### Acceptance criteria
 
-- <Observable result that proves it is done>
+- <Observable result, and the check that proves it>

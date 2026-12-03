@@ -52,3 +52,21 @@ Every test is a full agent session, so spend them carefully:
 ## Failure loop
 
 `/failures` clusters every error from the session transcripts in `~/.claude/projects` and proposes a hook, a test, a rule, or nothing. That covers failed tool calls (also the ones inside REPL scripts), hook blocks, permission denials and API errors. `skills/failures/errors.sh` does the clustering, 14 days takes about 13 seconds. Transcripts live 60 days (`cleanupPeriodDays`), so `/failures 60` is the longest window.
+
+## Stop gate
+
+`hooks/stop-gate.sh` blocks the end of a turn once when a file other than Markdown changed after the last passing check of that turn: a test, lint, type check, build, verify or the `qa` agent. Claude then runs the check or says which check it did not run. The second stop goes through (`stop_hook_active`). A REPL script that edits and runs the check counts as checked, and its result is not read, so a failing check inside a REPL script passes the gate.
+
+## Lanes
+
+`/lanes 12 14 15` gives each issue its own worktree (`../<repo>-<n>` on `issue/<n>`), rex window and Claude session, at most 3 at a time. The issue is the plan: Claude skips an issue without acceptance criteria that name their check. `/lanes best-of-3 12` runs one hard bug three times with `claude -p` and keeps the run whose check passes with the smallest diff.
+
+`hooks/lane.sh` writes each session's state to `~/.claude/lanes/<session>`: working after a prompt, waiting after a stop, gone at session end. With more than one lane the statusline shows "1 working · 2 waiting". That replaces the bell on Stop. StopFailure still rings it. A session that crashes leaves its file behind; delete it by hand.
+
+## Weekly
+
+`/weekly` scores the last 7 days: agent hours per logged hour (Clockify), parallelism, PRs merged per logged day (GitHub), compactions, correction prompts and errors, next to last week and the baseline of November 2026 (1.0 agent hour per logged hour, 7 PRs per logged day). `skills/weekly/metrics.sh` reads the transcripts, a pause over 20 minutes ends a work block. Each week is appended to `~/.claude/weekly.jsonl`. The top error clusters go to `/failures 7`.
+
+## Background agents
+
+In flux-balie and flux-ai the label `agent` on an issue starts `.github/workflows/agent.yml` on the self-hosted runner. Claude implements the issue on `agent/issue-<n>`, runs the checks and opens a draft PR. In flux-balie a second job then runs `e2e/proof.spec.ts` on that branch and uploads the screenshots plus the width and price as the `proof-issue-<n>` artifact. A PR opened with `GITHUB_TOKEN` starts no other workflow, so CI starts at your first push to the branch, and in flux-ai also when you mark the PR ready.

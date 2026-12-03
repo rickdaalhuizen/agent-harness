@@ -3,6 +3,7 @@ name: timesheet
 description: Logs work hours in Clockify from Claude sessions and git commits, plus meetings the user names. Use when the user wants to log, fill in, check or correct hours, or mentions Clockify.
 argument-hint: "[from] [to], default Monday of last week up to today"
 allowed-tools: Read Bash(git -C * log *) Bash(date *) Bash(env TZ=Europe/Brussels jq *) mcp__clockify-mcp__log_past_time
+model: sonnet
 ---
 
 Log hours in Clockify for $ARGUMENTS. Empty means Monday of last week up to today. Hours are payroll data: log only what the evidence supports.

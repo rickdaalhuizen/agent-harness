@@ -4,6 +4,7 @@ description: Designs the simplest architecture that works, with its trade-off, a
 argument-hint: "[what to design]"
 disable-model-invocation: true
 effort: high
+model: opus
 ---
 
 Design: $ARGUMENTS (empty: the topic of this conversation)

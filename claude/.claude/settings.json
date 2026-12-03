@@ -92,7 +92,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "sonnet",
   "fallbackModel": [
     "claude-haiku-5-5"
   ],
@@ -242,11 +242,18 @@
         ]
       },
       {
-        "matcher": "",
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/notify.sh 'Klaar en wacht op je volgende prompt' bell"
+            "command": "~/.claude/hooks/stop-gate.sh"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/lane.sh waiting"
           }
         ]
       },
@@ -271,6 +278,26 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/lane.sh working"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/lane.sh end"
+          }
+        ]
+      }
     ]
   },
   "disableRemoteControl": true,
@@ -287,7 +314,8 @@
     "pmndrs@pmndrs": false,
     "rust-analyzer-lsp@claude-plugins-official": true,
     "apple@indie-apple-stack": false,
-    "swift-lsp@claude-plugins-official": true
+    "swift-lsp@claude-plugins-official": true,
+    "clangd-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "pmndrs": {
@@ -336,11 +364,16 @@
       "effortLevel": "high"
     },
     "claude-fable-5-2": {
-      "effortLevel": "medium"
+      "effortLevel": "xhigh"
+    },
+    "claude-opus-4-6": {
+      "effortLevel": "high"
     }
   },
   "autoCompactWindow": 150000,
   "promptSuggestionEnabled": false,
+  "tui": "default",
+  "skipDangerousModePermissionPrompt": true,
   "autoMode": {
     "environment": [
       "$defaults",
@@ -350,6 +383,5 @@
       "**Default / protected branches**: main"
     ]
   },
-  "description": "Impeccable design detector: immediate-tier checks after Edit/Write on UI files, full-rule deep pass on Stop.",
-  "tui": "fullscreen"
+  "description": "Impeccable design detector: immediate-tier checks after Edit/Write on UI files, full-rule deep pass on Stop."
 }

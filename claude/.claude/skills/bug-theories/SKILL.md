@@ -5,6 +5,7 @@ argument-hint: "<symptom>"
 disable-model-invocation: true
 effort: high
 allowed-tools: Read Grep Glob Agent
+model: opus
 ---
 
 Symptom: $ARGUMENTS (empty: ask for it).

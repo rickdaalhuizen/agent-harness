@@ -5,6 +5,7 @@ argument-hint: "[path to the file]"
 disable-model-invocation: true
 effort: high
 allowed-tools: Read Edit Bash(fish -c 'ev *')
+model: opus
 ---
 
 File: $ARGUMENTS (empty: ask for the path)

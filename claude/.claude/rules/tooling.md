@@ -7,6 +7,7 @@ Defaults. A project that pins a version or tool (`engines`, `.nvmrc`, lockfile, 
 - Quote strings that start with `=` (`echo '==='`), zsh treats them as a path otherwise.
 - One command per call, no `&&` or `;`. Use `git -C <dir>` or `pnpm -C <dir>`.
 - Check a tool with one `command -v <tool>` per call.
+- `pnpm -C <dir> <script>` runs a `package.json` script, `pnpm -C <dir> exec <bin>` only a binary in that package's `node_modules/.bin`. Check which one first: `jq .scripts <dir>/package.json`.
 
 ## Paths
 - `~/.claude/settings.json`, `CLAUDE.md`, rules, hooks and skills are symlinks into `~/Code/Rick/agent-harness/claude/.claude/`. Edit the target path: Edit refuses to write through a symlink.

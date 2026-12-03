@@ -1,5 +1,5 @@
 #!/bin/sh
-# Feeds JSON to every hook and transcripts to the failures script, and checks the result. No network, under 5 seconds.
+# Feeds JSON to every hook and transcripts to the failures and metrics scripts, and checks the result. No network, under 5 seconds.
 #   sh evals/hooks.test.sh
 hooks=$(cd "$(dirname "$0")/../claude/.claude/hooks" && pwd)
 skills=$(cd "$(dirname "$0")/../claude/.claude/skills" && pwd)
@@ -31,7 +31,8 @@ check 'guard: cd chain' bash-guard.sh 2 "$(bash_json 'cd /x && pnpm test')" _=1
 check 'guard: cd semicolon' bash-guard.sh 2 "$(bash_json 'cd /x; ls')" _=1
 check 'guard: git -C' bash-guard.sh 0 "$(bash_json 'git -C /x status')" _=1
 check 'guard: pipe grep' bash-guard.sh 2 "$(bash_json 'ps aux | grep node')" _=1
-check 'guard: pipe head' bash-guard.sh 2 "$(bash_json 'git log | head -5')" _=1
+check 'guard: pipe cat' bash-guard.sh 2 "$(bash_json 'git show HEAD:a.ts | cat')" _=1
+check 'guard: pipe head' bash-guard.sh 0 "$(bash_json 'git log | head -5')" _=1
 check 'guard: pipe sort' bash-guard.sh 0 "$(bash_json 'jq -r .x f | sort | uniq -c')" _=1
 check 'guard: vitest watch' bash-guard.sh 2 "$(bash_json 'pnpm exec vitest')" _=1
 check 'guard: vitest run' bash-guard.sh 0 "$(bash_json 'pnpm exec vitest run --reporter=dot')" _=1
@@ -142,6 +143,92 @@ else
   echo 'FAIL failures: no cluster names the blocking hook'
 fi
 
+# stop-gate
+prompt() { jq -cn --arg t "$1" '{type: "user", message: {content: $t}}'; }
+use() { jq -cn --arg id "$1" --arg n "$2" --argjson i "$3" '{type: "assistant", message: {content: [{type: "tool_use", id: $id, name: $n, input: $i}]}}'; }
+result() { jq -cn --arg id "$1" --argjson e "$2" '{type: "user", message: {content: [{type: "tool_result", tool_use_id: $id, is_error: $e, content: "x"}]}}'; }
+# gate <name> <expected exit> <stop_hook_active> <transcript line>...
+gate() {
+  name=$1; want=$2; active=$3; shift 3
+  printf '%s\n' "$@" > "$tmp/transcript.jsonl"
+  check "$name" stop-gate.sh "$want" "$(jq -cn --arg p "$tmp/transcript.jsonl" --argjson a "$active" '{transcript_path: $p, stop_hook_active: $a}')" _=1
+}
+ts_edit='{"file_path":"/x/a.ts","old_string":"a","new_string":"b"}'
+md_edit='{"file_path":"/x/README.md","old_string":"a","new_string":"b"}'
+test_run='{"command":"pnpm -C /x test"}'
+repl_edit_test=$(jq -cn '{code: "await edit(\"/x/a.ts\", \"a\", \"b\");\nawait $`pnpm -C /x test`;"}')
+repl_edit=$(jq -cn '{code: "await write(\"/x/a.ts\", \"b\");"}')
+gate 'gate: edit then passing check' 0 false "$(prompt go)" "$(use e1 Edit "$ts_edit")" "$(result e1 false)" "$(use c1 Bash "$test_run")" "$(result c1 false)"
+gate 'gate: edit after the check' 2 false "$(prompt go)" "$(use c1 Bash "$test_run")" "$(result c1 false)" "$(use e1 Edit "$ts_edit")" "$(result e1 false)"
+gate 'gate: second stop is let through' 0 true "$(prompt go)" "$(use c1 Bash "$test_run")" "$(result c1 false)" "$(use e1 Edit "$ts_edit")" "$(result e1 false)"
+gate 'gate: failing check' 2 false "$(prompt go)" "$(use e1 Edit "$ts_edit")" "$(result e1 false)" "$(use c1 Bash "$test_run")" "$(result c1 true)"
+gate 'gate: markdown edit only' 0 false "$(prompt go)" "$(use e1 Edit "$md_edit")" "$(result e1 false)"
+gate 'gate: failed edit changed nothing' 0 false "$(prompt go)" "$(use e1 Edit "$ts_edit")" "$(result e1 true)"
+gate 'gate: edit in an earlier turn' 0 false "$(prompt go)" "$(use e1 Edit "$ts_edit")" "$(result e1 false)" "$(prompt 'what changed?')"
+gate 'gate: REPL edit and check in one script' 0 false "$(prompt go)" "$(use r1 REPL "$repl_edit_test")" "$(result r1 false)"
+gate 'gate: REPL edit without check' 2 false "$(prompt go)" "$(use r1 REPL "$repl_edit")" "$(result r1 false)"
+gate 'gate: qa agent after edit' 0 false "$(prompt go)" "$(use e1 Write "$ts_edit")" "$(result e1 false)" "$(use q1 Agent '{"subagent_type":"qa","prompt":"check"}')" "$(result q1 false)"
+check 'gate: no transcript' stop-gate.sh 0 '{"transcript_path":"/nonexistent.jsonl"}' _=1
+
+# expect <name> <command...>: passes when the command exits 0
+expect() {
+  name=$1; shift
+  if "$@" >/dev/null; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1))
+    echo "FAIL $name"
+  fi
+}
+
+contains() { case $1 in *"$2"*) return 0 ;; esac; return 1; }
+lacks() { ! contains "$@"; }
+
+# lane
+lanes="$tmp/lanehome/.claude/lanes"
+lane() { printf '{"session_id":"%s","cwd":"/x/%s"}' "$2" "$2" | HOME="$tmp/lanehome" sh "$hooks/lane.sh" "$1"; }
+lane working s1
+expect 'lane: working recorded with cwd' [ "$(cat "$lanes/s1")" = "$(printf 'working\t/x/s1')" ]
+lane waiting s1
+expect 'lane: waiting replaces working' [ "$(cat "$lanes/s1")" = "$(printf 'waiting\t/x/s1')" ]
+statusline() { printf '{}' | HOME="$tmp/lanehome" bash "$hooks/../statusline.sh"; }
+expect 'statusline: one lane shows no count' lacks "$(statusline)" waiting
+lane working s2
+expect 'statusline: lane count' contains "$(statusline)" '1 working · 1 waiting'
+lane end s1
+expect 'lane: end removes the lane' [ ! -e "$lanes/s1" ]
+
+# metrics
+mdir="$tmp/mhome/.claude/projects/-m"
+mkdir -p "$mdir/a/subagents"
+base=$(jq -n 'now | floor - 6000')
+# at <offset s> [extra json]
+at() { jq -cn --argjson t "$((base + $1))" --argjson x "${2:-null}" '{type: "assistant", timestamp: ($t | todate), message: {content: []}} + $x'; }
+user() { jq -cn --arg c "$1" '{type: "user", message: {content: $c}}'; }
+err() { jq -cn --argjson e "$1" '{type: "user", message: {content: [{type: "tool_result", tool_use_id: "t", is_error: $e, content: "x"}]}}'; }
+{
+  at 0 "$(user 'add a test')"
+  at 10 "$(user 'nee, dat is fout')"
+  at 20 "$(jq -cn '{type: "user", isMeta: true, message: {content: "no meta"}}')"
+  at 30 "$(user '<command-name>/clear</command-name>')"
+  at 40 "$(jq -cn '{type: "user", isCompactSummary: true, message: {content: "no summary"}}')"
+  at 50 "$(err true)"
+  at 60 "$(err false)"
+  i=0; while [ "$i" -le 3600 ]; do at "$i"; i=$((i + 240)); done
+  at 5600
+  jq -cn '{type: "user", timestamp: "2020-01-01T00:00:00.000Z", message: {content: [{type: "tool_result", tool_use_id: "t", is_error: true, content: "x"}]}}'
+} > "$mdir/a.jsonl"
+{
+  at 1800 "$(user 'nee')"
+  at 1810 "$(err true)"
+  i=1800; while [ "$i" -le 5400 ]; do at "$i"; i=$((i + 240)); done
+} > "$mdir/a/subagents/agent-1.jsonl"
+got=$(HOME="$tmp/mhome" sh "$skills/weekly/metrics.sh" 1)
+want='{"days":1,"sessions":1,"prompts":2,"corrections":1,"compactions":1,"errors":2,"agent_hours":2,"wall_hours":1.5,"parallelism":1.33}'
+expect "metrics: got $got, expected $want" [ "$got" = "$want" ]
+mkdir -p "$tmp/empty/.claude/projects"
+expect 'metrics: no transcripts' [ "$(HOME="$tmp/empty" sh "$skills/weekly/metrics.sh" 7 | jq -c '[.sessions, .agent_hours, .parallelism]')" = '[0,0,0]' ]
+
 # devtools-path
 devtools_json() { jq -cn --arg f "$1" '{tool_name: "mcp__chrome-devtools__performance_start_trace", tool_input: {pageId: 1, filePath: $f}}'; }
 check 'devtools: file in /tmp' devtools-path.sh 2 "$(devtools_json /tmp/claude-perf/trace.json)" CLAUDE_PROJECT_DIR=/x/app
@@ -185,13 +272,11 @@ else
   echo 'FAIL notify: default mode showed no banner'
 fi
 
-for event in Stop StopFailure; do
-  if jq -e --arg e "$event" '[.hooks[$e][].hooks[].command | select(test("notify\\.sh .* bell$"))] | length > 0' "$hooks/../settings.json" >/dev/null; then
-    pass=$((pass + 1))
-  else
-    fail=$((fail + 1))
-    echo "FAIL settings: $event does not ring the bell only"
-  fi
+expect 'settings: StopFailure rings the bell only' jq -e '[.hooks.StopFailure[].hooks[].command | select(test("notify\\.sh .* bell$"))] | length > 0' "$hooks/../settings.json"
+expect 'settings: Stop does not notify, the statusline lane count does' jq -e '[.hooks.Stop[].hooks[].command | select(test("notify\\.sh"))] | length == 0' "$hooks/../settings.json"
+hook_commands=$(jq -r '.hooks | to_entries[] | .key as $e | .value[].hooks[].command | "\($e):\(.)"' "$hooks/../settings.json")
+for hook in 'Stop:~/.claude/hooks/stop-gate.sh' 'Stop:~/.claude/hooks/lane.sh waiting' 'UserPromptSubmit:~/.claude/hooks/lane.sh working' 'SessionEnd:~/.claude/hooks/lane.sh end'; do
+  expect "settings: $hook" contains "$hook_commands" "$hook"
 done
 
 for rule in 'Bash(pnpm add:*)' 'Bash(pnpm remove:*)' 'Bash(pnpm dlx:*)' 'Bash(vp add:*)' 'Bash(vp remove:*)'; do
